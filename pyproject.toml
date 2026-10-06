@@ -1,0 +1,5 @@
+[project]
+name = "executive-ai-copilot"
+version = "0.1.0"
+description = "AI-powered Executive Copilot using Generative AI, RAG, and Agentic AI"
+requires-python = ">=3.11"
