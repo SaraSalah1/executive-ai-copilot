@@ -1,0 +1,162 @@
+from __future__ import annotations
+
+import re
+from collections.abc import Callable
+from typing import Any, TypedDict
+
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_groq import ChatGroq
+from langgraph.graph import END, StateGraph
+
+from .settings import GROQ_MODEL, MIN_RELEVANCE_SCORE, TOP_K
+
+
+class CopilotState(TypedDict, total=False):
+    question: str
+    sources: list[dict[str, Any]]
+    answer: str
+    status: str
+    workflow: list[dict[str, str]]
+    cited_ids: list[int]
+
+
+def _source_record(index: int, document, score: float) -> dict[str, Any]:
+    metadata = document.metadata
+    return {
+        "id": index,
+        "source": str(metadata.get("source", "Unknown document")),
+        "page": metadata.get("page", "?"),
+        "score": round(float(score), 3),
+        "excerpt": document.page_content.strip(),
+    }
+
+
+def _research(state: CopilotState, *, store) -> CopilotState:
+    matches = store.similarity_search_with_relevance_scores(state["question"], k=TOP_K)
+    relevant = [(doc, score) for doc, score in matches if float(score) >= MIN_RELEVANCE_SCORE]
+    sources = [_source_record(i, doc, score) for i, (doc, score) in enumerate(relevant, start=1)]
+    return {
+        "sources": sources,
+        "workflow": [
+            {"agent": "Research Agent", "status": "complete" if sources else "insufficient evidence"},
+            {"agent": "Analysis Agent", "status": "pending"},
+            {"agent": "Review Agent", "status": "pending"},
+        ],
+    }
+
+
+def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotState:
+    sources = state.get("sources", [])
+    workflow = list(state.get("workflow", []))
+    if not sources:
+        workflow[1]["status"] = "not run"
+        workflow[2]["status"] = "not run"
+        return {
+            "answer": "I couldn't find enough relevant evidence in the indexed documents to answer that. Try a more specific question or add the document that contains the information.",
+            "status": "insufficient_evidence",
+            "workflow": workflow,
+        }
+    api_key = (api_key or "").strip()
+    if not api_key:
+        workflow[1]["status"] = "generation unavailable"
+        workflow[2]["status"] = "not run"
+        return {
+            "answer": "**Evidence preview:** Relevant passages were found. Add your Groq API key in the sidebar to generate an answer. Open the source passages to review the evidence.",
+            "status": "evidence_preview",
+            "workflow": workflow,
+        }
+
+    context = "\n\n".join(
+        f"[{source['id']}] {source['source']}, page {source['page']}\n{source['excerpt']}"
+        for source in sources
+    )
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "You are an executive knowledge assistant. Answer only from the supplied document passages. If they do not support an answer, say there is not enough evidence. Cite every factual claim using the passage number exactly, such as [1]. Never invent a source, page number, metric, or missing detail. Be concise and distinguish facts from uncertainty. Do not make decisions or perform actions."),
+        ("human", "Question: {question}\n\nRetrieved passages:\n{context}"),
+    ])
+    try:
+        response = ChatGroq(model=GROQ_MODEL, temperature=0, api_key=api_key).invoke(
+            prompt.format_messages(question=state["question"], context=context)
+        )
+    except Exception as exc:
+        workflow[1]["status"] = "API unavailable"
+        workflow[2]["status"] = "not run"
+        return {
+            "answer": f"The Analysis Agent could not reach the answer service ({type(exc).__name__}). Please retry in a moment.",
+            "status": "error",
+            "workflow": workflow,
+        }
+    workflow[1]["status"] = "complete"
+    workflow[2]["status"] = "reviewing"
+    return {"answer": str(response.content).strip(), "status": "generated", "workflow": workflow}
+
+
+def _review(state: CopilotState) -> CopilotState:
+    workflow = list(state.get("workflow", []))
+    if state.get("status") != "generated":
+        return {"workflow": workflow}
+    answer = state.get("answer", "")
+    sources = state.get("sources", [])
+    allowed = {str(source["id"]) for source in sources}
+    citation_groups = re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", answer)
+    cited = {number for group in citation_groups for number in re.findall(r"\d+", group)}
+    valid = cited & allowed
+
+    def keep_allowed_citations(match: re.Match[str]) -> str:
+        numbers = re.findall(r"\d+", match.group(1))
+        kept = [number for number in numbers if number in allowed]
+        return f"[{', '.join(kept)}]" if kept else ""
+
+    answer = re.sub(r"\[(\d+(?:\s*,\s*\d+)*)\]", keep_allowed_citations, answer)
+    if not answer or not valid:
+        workflow[2]["status"] = "not verified"
+        return {
+            "answer": "I couldn't verify the generated response against the retrieved source references. Review the passages below or ask a narrower question.",
+            "status": "unverified",
+            "workflow": workflow,
+            "sources": sources,
+        }
+    workflow[2]["status"] = "complete"
+    return {
+        "answer": answer,
+        "status": "reviewed",
+        "workflow": workflow,
+        "sources": [source for source in sources if str(source["id"]) in valid],
+        "cited_ids": [int(source_id) for source_id in valid],
+    }
+
+
+def build_graph(*, store, api_key: str | None = None):
+    graph = StateGraph(CopilotState)
+    graph.add_node("research", lambda state: _research(state, store=store))
+    graph.add_node("analysis", lambda state: _analysis(state, api_key=api_key))
+    graph.add_node("review", _review)
+    graph.set_entry_point("research")
+    graph.add_edge("research", "analysis")
+    graph.add_edge("analysis", "review")
+    graph.add_edge("review", END)
+    return graph.compile()
+
+
+def answer_question(
+    question: str,
+    *,
+    store,
+    api_key: str | None = None,
+    on_update: Callable[[str, dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
+    """Run the LangGraph workflow, optionally reporting each completed node."""
+    result: CopilotState = {}
+    graph = build_graph(store=store, api_key=api_key)
+    for update in graph.stream({"question": question.strip()}, stream_mode="updates"):
+        for node_name, node_result in update.items():
+            result.update(node_result)
+            if on_update:
+                on_update(node_name, node_result)
+    return {
+        "answer": result.get("answer", "No answer was produced."),
+        "status": result.get("status", "unknown"),
+        "sources": result.get("sources", []),
+        "workflow": result.get("workflow", []),
+    }
+

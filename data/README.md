@@ -1,52 +1,15 @@
 # Project Data
 
-This folder contains the documents used as the knowledge source for the Executive AI Copilot.
+The initial knowledge base is a shared, version-consistent set of six Microsoft PDFs:
 
-## Dataset
+1. Microsoft 2025 Annual Report (Microsoft Investor Relations)
+2. Microsoft 2025 Proxy Statement / DEF 14A (Microsoft Investor Relations / SEC)
+3. Microsoft Responsible AI Transparency Report 2025
+4. Microsoft Digital Defense Report 2025 (Microsoft Security)
+5. Microsoft Impact Summary 2025
+6. Microsoft Environmental Sustainability Report 2025
 
-The project uses six PDF documents related to Microsoft:
+The PDFs are not included in this repository. Obtain the agreed copies from their original sources and place them in `data/pdfs/`, or upload them through the app. Keep the same document versions for development and evaluation. Local PDFs and the generated Chroma database are excluded from Git.
 
-1. **Microsoft 2025 Annual Report**
+Use only documents approved for this project. Do not add production or personal data to the shared repository.
 
-   * Source: Microsoft Investor Relations
-
-2. **Microsoft 2025 Proxy Statement / DEF 14A**
-
-   * Source: Microsoft Investor Relations / SEC
-
-3. **Microsoft Responsible AI Transparency Report 2025**
-
-   * Source: Microsoft
-
-4. **Microsoft Digital Defense Report 2025**
-
-   * Source: Microsoft Security
-
-5. **Microsoft Impact Summary 2025**
-
-   * Source: Microsoft
-
-6. **Microsoft Environmental Sustainability Report 2025**
-
-   * Source: Microsoft
-
-## Team Dataset
-
-All six team members must use the same six PDF documents for:
-
-* Development
-* RAG implementation
-* Testing
-* Evaluation
-
-## Local Setup
-
-Download the six documents from their original sources and place them inside:
-
-`data/pdfs/`
-
-The PDF files are not stored in this repository.
-
-## Important
-
-All team members must use the same document versions to ensure consistent development, testing, and evaluation.

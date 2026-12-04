@@ -1,0 +1,5 @@
+# Optional stronger semantic embeddings. Install this after requirements.txt,
+# then set EMBEDDING_BACKEND=sentence-transformers in .env.
+langchain-huggingface>=0.1,<2
+sentence-transformers>=3,<6
+
