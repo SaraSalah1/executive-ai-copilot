@@ -12,7 +12,7 @@ A responsive, chat-style workspace for asking questions about PDF reports and ch
 - Evidence-grounded answers coordinated by a LangGraph workflow.
 - Groq answers using a deployment-managed key in the hosted demo; local developers configure their own key in `.env`.
 - Citation review that flags answers when citations cannot be verified.
-- Chat history with pinning, custom names, timestamps, per-chat deletion, date-range cleanup, and clear-all controls.
+- Chat history saved in the current browser, with pinning, custom names, timestamps, per-chat deletion, date-range cleanup, and clear-all controls.
 - One focused workspace: manage PDFs, ask questions, and review cited answers without switching pages.
 - Local Chroma index using an offline hashing embedding by default.
 
@@ -58,7 +58,7 @@ The app is deployed on Streamlit Community Cloud. To enable hosted answers, conf
 
 ## Project scope
 
-This MVP provides document retrieval and evidence-grounded answers for human decision-makers. It does not execute transactions or make decisions. Recent chats and their pin/name settings are kept only in the active app session; they do not persist across reloads or devices. Account sign-in and cross-device history are not part of this MVP yet.
+This MVP provides document retrieval and evidence-grounded answers for human decision-makers. It does not execute transactions or make decisions. Chat history is saved in the browser's local storage, so it remains after a reload in that browser. It is not synced across browsers or devices; clearing browser storage removes it. Uploaded PDFs and their indexes remain temporary and are not saved with chat history. Account sign-in and cross-device history are not part of this MVP yet.
 
 See [docs/ui-design.md](docs/ui-design.md) for the screen mapping and [docs/evaluation.md](docs/evaluation.md) for evaluation guidance.
 
