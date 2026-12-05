@@ -118,7 +118,6 @@ warning = "#fde68a" if dark else "#a6530c"
 card_border = "#526b8a" if dark else "#c6dbff"
 input_background = "#172338" if dark else "#ffffff"
 widget_border = "#52647c" if dark else "#cbd5e1"
-bottom_clearance = "8rem" if st.session_state.messages else "5rem"
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -127,9 +126,9 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stElementToolbar"],[data-testid="stHeaderActionElements"]{{display:none!important}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stSidebar"],[data-testid="stExpander"],[data-testid="stChatMessage"],[data-testid="stChatInput"],[data-testid="stFileUploaderDropzone"],[data-testid="stMarkdownContainer"] *,[data-testid="stCaptionContainer"] *,[role="status"],[role="status"] *,[role="alert"],[role="alert"] *,button,input,textarea{{transition:background-color 220ms ease,color 220ms ease,border-color 220ms ease,box-shadow 220ms ease}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{{background:{background};color:{text_color}}}
-html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto;overflow-x:hidden;overflow-y:auto}}
-[data-testid="stMain"]{{height:auto;min-height:calc(100vh - 3rem);overflow:visible!important;overscroll-behavior-y:auto;scroll-behavior:smooth}}
-[data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;min-height:calc(100vh - 3rem);height:auto;overflow:visible;padding:1.5rem clamp(1rem,3vw,3rem) {bottom_clearance};color:{text_color}}}
+html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto;overflow-x:hidden}}
+[data-testid="stMain"]{{height:100vh;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:contain;scroll-behavior:smooth}}
+[data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;min-height:100%;padding:1.5rem clamp(1rem,3vw,3rem) 9rem;color:{text_color}}}
 [data-testid="stHeader"]{{background:transparent}}
 [data-testid="stToolbarActions"]{{display:none!important}}
 [data-testid="stSidebar"]{{background:#0f172a}}
@@ -185,7 +184,7 @@ a{{color:{accent}}}
 [data-testid="stSidebar"] [data-testid="stPopover"]>button{{width:100%;justify-content:flex-start;background:transparent!important;border-color:#334155!important;color:#cbd5e1!important}}
 .history-divider{{height:1px;background:#263447;margin:.35rem .4rem .5rem}}
 .crumb{{font-size:.83rem;color:{muted};margin:.25rem 0 1.4rem}}
-.welcome{{max-width:720px;margin:clamp(2.5rem,8vh,5rem) auto 1.5rem;text-align:center;position:relative}}
+.welcome{{max-width:720px;margin:12vh auto 2rem;text-align:center;position:relative}}
 .welcome h1{{font-size:clamp(2rem,4vw,2.65rem);font-weight:750;letter-spacing:-.045em;line-height:1.14;margin:0 0 .8rem}}
 .welcome p{{font-size:1.02rem;line-height:1.5}}
 .hero{{padding:2rem 2.2rem;border-radius:18px;color:white;background:#101827;margin:.3rem 0 1.35rem}}
@@ -216,7 +215,7 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
 .workflow-progress-title{{font-size:.78rem;color:{muted};font-weight:700;margin-bottom:.35rem}}
 .workflow-step{{font-size:.8rem;line-height:1.4;color:{text_color};overflow-wrap:anywhere}}
 @media(max-width:900px){{
-  [data-testid="stMainBlockContainer"]{{padding:1.1rem 1rem {bottom_clearance}}}
+  [data-testid="stMainBlockContainer"]{{padding:1.1rem 1rem 8rem}}
   .hero{{padding:1.5rem}}
   .hero h1{{font-size:1.8rem}}
   .welcome{{margin:8vh auto 1.5rem}}
@@ -224,14 +223,13 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
   [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{{min-width:calc(50% - .5rem)!important;flex:1 1 calc(50% - .5rem)!important}}
 }}
 @media(max-width:600px){{
-  [data-testid="stMainBlockContainer"]{{padding:.8rem .75rem {bottom_clearance}}}
+  [data-testid="stMainBlockContainer"]{{padding:.8rem .75rem 7rem}}
   .crumb{{margin:.15rem 0 1rem}}
   .hero{{padding:1.15rem;border-radius:14px;margin:.2rem 0 1rem}}
   .hero h1{{font-size:1.45rem;line-height:1.2}}
   .hero p{{font-size:.94rem}}
   .welcome h1{{font-size:1.75rem;letter-spacing:-.035em}}
   .welcome p{{font-size:.94rem}}
-  .welcome{{margin:2.5rem auto 1rem}}
   h1{{font-size:1.55rem!important;line-height:1.2!important}}
   h2{{font-size:1.25rem!important}}
   [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{{min-width:100%!important;flex:1 1 100%!important;width:100%!important}}
