@@ -40,6 +40,11 @@ def _is_document_overview_question(question: str) -> bool:
     ) or ("explain" in normalized and "about" in normalized)
 
 
+def _valid_utf8_text(value: str) -> str:
+    """Replace unpaired surrogate code points before sending PDF text to Groq."""
+    return value.encode("utf-8", errors="replace").decode("utf-8")
+
+
 def _research(state: CopilotState, *, store) -> CopilotState:
     indexed_count = int(store._collection.count())
     if not indexed_count:
@@ -112,17 +117,18 @@ def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotStat
             "workflow": workflow,
         }
 
-    context = "\n\n".join(
+    context = _valid_utf8_text("\n\n".join(
         f"[{source['id']}] {source['source']}, page {source['page']}\n{source['excerpt']}"
         for source in sources
-    )
+    ))
+    question = _valid_utf8_text(state["question"])
     prompt = ChatPromptTemplate.from_messages([
         ("system", "You are an executive knowledge assistant. Answer only from the supplied document passages. If they do not support an answer, say there is not enough evidence. Cite every factual claim using the passage number exactly, such as [1]. Never invent a source, page number, metric, or missing detail. Be concise and distinguish facts from uncertainty. Do not make decisions or perform actions."),
         ("human", "Question: {question}\n\nRetrieved passages:\n{context}"),
     ])
     try:
         response = ChatGroq(model=GROQ_MODEL, temperature=0, api_key=api_key).invoke(
-            prompt.format_messages(question=state["question"], context=context)
+            prompt.format_messages(question=question, context=context)
         )
     except Exception as exc:
         workflow[1]["status"] = "request encoding error" if isinstance(exc, UnicodeEncodeError) else "API unavailable"
