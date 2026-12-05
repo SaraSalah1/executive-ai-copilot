@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+from datetime import date, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -48,14 +49,40 @@ def save_current_conversation() -> None:
     if not messages:
         return
     first_question = next((item["content"] for item in messages if item["role"] == "user"), "New conversation")
+    existing = next((item for item in st.session_state.conversations if item["id"] == st.session_state.conversation_id), {})
+    now = datetime.now().astimezone().isoformat(timespec="seconds")
     conversations = [item for item in st.session_state.conversations if item["id"] != st.session_state.conversation_id]
     conversations.append({
         "id": st.session_state.conversation_id,
-        "title": first_question[:48] + ("…" if len(first_question) > 48 else ""),
+        "title": existing.get("title") or (first_question[:48] + ("…" if len(first_question) > 48 else "")),
+        "created_at": existing.get("created_at", now),
+        "updated_at": now,
+        "pinned": bool(existing.get("pinned", False)),
         "messages": list(messages),
         "latest_result": st.session_state.latest_result,
     })
     st.session_state.conversations = conversations
+
+
+def chat_timestamp(conversation: dict) -> datetime:
+    value = conversation.get("created_at") or conversation.get("updated_at")
+    if not value:
+        return datetime.now().astimezone()
+    try:
+        parsed = datetime.fromisoformat(value)
+        return parsed.astimezone() if parsed.tzinfo else parsed.astimezone()
+    except (TypeError, ValueError):
+        return datetime.now().astimezone()
+
+
+def remove_conversations(conversation_ids: set[str]) -> None:
+    st.session_state.conversations = [
+        item for item in st.session_state.conversations if item["id"] not in conversation_ids
+    ]
+    if st.session_state.conversation_id in conversation_ids:
+        st.session_state.conversation_id = uuid4().hex
+        st.session_state.messages = []
+        st.session_state.latest_result = None
 dark = st.session_state.get("dark_mode", False)
 background = "#101827" if dark else "#f7f9fc"
 surface = "#1e293b" if dark else "#ffffff"
@@ -69,10 +96,19 @@ warning = "#fde68a" if dark else "#a6530c"
 card_border = "#526b8a" if dark else "#c6dbff"
 input_background = "#172338" if dark else "#ffffff"
 widget_border = "#52647c" if dark else "#cbd5e1"
+workspace_upload_dir = PDF_DIR.parent / "uploads" / st.session_state.session_id
+show_workspace_tools = bool(
+    st.session_state.messages
+    or st.session_state.conversations
+    or next(PDF_DIR.glob("*.pdf"), None)
+    or next(workspace_upload_dir.glob("*.pdf"), None)
+)
+sidebar_visibility = "" if show_workspace_tools else '[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"]{display:none!important}'
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
+{sidebar_visibility}
 /* Keep Streamlit's hover-only block toolbar from appearing beside the welcome heading. */
 [data-testid="stElementToolbar"],[data-testid="stHeaderActionElements"]{{display:none!important}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stSidebar"],[data-testid="stExpander"],[data-testid="stChatMessage"],[data-testid="stChatInput"],[data-testid="stFileUploaderDropzone"],[data-testid="stMarkdownContainer"] *,[data-testid="stCaptionContainer"] *,[role="status"],[role="status"] *,[role="alert"],[role="alert"] *,button,input,textarea{{transition:background-color 220ms ease,color 220ms ease,border-color 220ms ease,box-shadow 220ms ease}}
@@ -121,6 +157,15 @@ a{{color:{accent}}}
 .brand-type{{display:flex;flex-direction:column;gap:.28rem;white-space:nowrap}}
 .brand-type strong{{font-size:.91rem;font-weight:800;letter-spacing:.115em;color:#f8fafc}}
 .brand-type span{{font-size:.69rem;font-weight:700;letter-spacing:.2em;color:#93c5fd}}
+.history-heading{{font-size:.76rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#aab8cb;margin:1.25rem .45rem .55rem}}
+[data-testid="stSidebar"] [class*="st-key-open-chat-"] button{{display:flex;justify-content:flex-start;text-align:left;background:transparent!important;border:0!important;padding:.42rem .5rem!important;min-height:2.2rem;color:#e2e8f0!important;font-weight:500;box-shadow:none!important}}
+[data-testid="stSidebar"] [class*="st-key-open-chat-"] button:hover{{background:#1e293b!important;color:#fff!important}}
+[data-testid="stSidebar"] [class*="st-key-pin-chat-"] button,[data-testid="stSidebar"] [class*="st-key-options-chat-"] button{{background:transparent!important;border:0!important;box-shadow:none!important;color:#94a3b8!important;padding:.3rem!important;min-height:2.2rem}}
+[data-testid="stSidebar"] [class*="st-key-pin-chat-"] button:hover,[data-testid="stSidebar"] [class*="st-key-options-chat-"] button:hover{{background:#1e293b!important;color:#fff!important}}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"]{{padding-left:.55rem;font-size:.72rem}}
+[data-testid="stSidebar"] [data-testid="stPopover"]{{width:100%}}
+[data-testid="stSidebar"] [data-testid="stPopover"]>button{{width:100%;justify-content:flex-start;background:transparent!important;border-color:#334155!important;color:#cbd5e1!important}}
+.history-divider{{height:1px;background:#263447;margin:.35rem .4rem .5rem}}
 .crumb{{font-size:.83rem;color:{muted};margin:.25rem 0 1.4rem}}
 .welcome{{max-width:720px;margin:12vh auto 2rem;text-align:center;position:relative}}
 .welcome h1{{font-size:clamp(2rem,4vw,2.65rem);font-weight:750;letter-spacing:-.045em;line-height:1.14;margin:0 0 .8rem}}
@@ -236,25 +281,84 @@ with st.sidebar:
         st.session_state.latest_result = None
         st.rerun()
     if st.session_state.conversations:
-        with st.expander("Recent chats", expanded=True):
-            for conversation in reversed(st.session_state.conversations):
-                row = st.columns([5, 1])
-                with row[0]:
-                    if st.button(conversation["title"], key=f"chat-{conversation['id']}", use_container_width=True):
-                        save_current_conversation()
-                        selected = next((item for item in st.session_state.conversations if item["id"] == conversation["id"]), conversation)
-                        st.session_state.conversation_id = selected["id"]
-                        st.session_state.messages = list(selected["messages"])
-                        st.session_state.latest_result = selected.get("latest_result")
+        st.markdown("<div class='history-heading'>Recent chats</div>", unsafe_allow_html=True)
+        ordered_chats = sorted(
+            st.session_state.conversations,
+            key=lambda item: (bool(item.get("pinned", False)), item.get("updated_at", item.get("created_at", ""))),
+            reverse=True,
+        )
+        for conversation in ordered_chats:
+            chat_id = conversation["id"]
+            title = conversation.get("title") or "New chat"
+            row = st.columns([7, 1, 1], gap="small", vertical_alignment="center")
+            with row[0]:
+                if st.button(title, key=f"open-chat-{chat_id}", type="tertiary", use_container_width=True):
+                    save_current_conversation()
+                    selected = next((item for item in st.session_state.conversations if item["id"] == chat_id), conversation)
+                    st.session_state.conversation_id = selected["id"]
+                    st.session_state.messages = list(selected["messages"])
+                    st.session_state.latest_result = selected.get("latest_result")
+                    st.rerun()
+                shown_date = chat_timestamp(conversation).strftime("%b %d, %Y · %I:%M %p")
+                st.caption(("Pinned · " if conversation.get("pinned") else "") + shown_date)
+            with row[1]:
+                pin_label = "📌" if conversation.get("pinned") else "☆"
+                if st.button(pin_label, key=f"pin-chat-{chat_id}", type="tertiary", help="Unpin chat" if conversation.get("pinned") else "Pin chat"):
+                    for item in st.session_state.conversations:
+                        if item["id"] == chat_id:
+                            item["pinned"] = not bool(item.get("pinned", False))
+                    st.rerun()
+            with row[2]:
+                with st.popover("⋯", key=f"options-chat-{chat_id}", help="Chat options", type="tertiary", use_container_width=True):
+                    st.caption(f"Created {shown_date}")
+                    new_title = st.text_input("Rename chat", value=title, key=f"rename-value-{chat_id}", max_chars=80)
+                    if st.button("Save name", key=f"save-rename-{chat_id}", use_container_width=True):
+                        clean_title = new_title.strip()
+                        if clean_title:
+                            for item in st.session_state.conversations:
+                                if item["id"] == chat_id:
+                                    item["title"] = clean_title
+                            st.rerun()
+                    st.divider()
+                    if st.button("Delete chat", key=f"delete-chat-{chat_id}", use_container_width=True):
+                        remove_conversations({chat_id})
                         st.rerun()
-                with row[1]:
-                    if st.button("×", key=f"delete-{conversation['id']}", help="Delete this conversation"):
-                        st.session_state.conversations = [item for item in st.session_state.conversations if item["id"] != conversation["id"]]
-                        if st.session_state.conversation_id == conversation["id"]:
-                            st.session_state.conversation_id = uuid4().hex
-                            st.session_state.messages = []
-                            st.session_state.latest_result = None
-                        st.rerun()
+            st.markdown("<div class='history-divider'></div>", unsafe_allow_html=True)
+
+        with st.popover("Manage history", key="manage-chat-history", use_container_width=True):
+            st.markdown("**Delete by date**")
+            dated_chats = [(item, chat_timestamp(item).date()) for item in st.session_state.conversations]
+            earliest = min((day for _, day in dated_chats), default=date.today())
+            latest = max((day for _, day in dated_chats), default=date.today())
+            date_range = st.date_input(
+                "Created between",
+                value=(earliest, max(latest, date.today())),
+                key="history-delete-range",
+            )
+            if isinstance(date_range, (tuple, list)) and len(date_range) >= 2:
+                start_date, end_date = date_range[0], date_range[-1]
+            elif isinstance(date_range, (tuple, list)) and date_range:
+                start_date = end_date = date_range[0]
+            else:
+                start_date = end_date = date_range
+            in_range = {
+                item["id"] for item, created_day in dated_chats
+                if start_date <= created_day <= end_date
+            }
+            st.caption(f"{len(in_range):,} chat(s) in this range")
+            version = st.session_state.get("history_action_version", 0)
+            if in_range:
+                confirm_range = st.checkbox("Confirm date-range deletion", key=f"confirm-range-{version}")
+                if st.button("Delete chats in date range", key=f"delete-range-{version}", disabled=not confirm_range, use_container_width=True):
+                    remove_conversations(in_range)
+                    st.session_state.history_action_version = version + 1
+                    st.rerun()
+            st.divider()
+            confirm_all = st.checkbox("Confirm deleting all chats", key=f"confirm-all-{version}")
+            if st.button("Delete all chats", key=f"delete-all-{version}", disabled=not confirm_all, use_container_width=True):
+                remove_conversations({item["id"] for item in st.session_state.conversations})
+                st.session_state.history_action_version = version + 1
+                st.rerun()
 
 has_documents = bool(available_pdfs())
 has_index = indexed_chunk_count() > 0
