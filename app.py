@@ -142,6 +142,16 @@ def render_workflow(workflow: list[dict[str, str]], placeholder=None) -> None:
 
 def render_message(message: dict, index: str | int) -> None:
     role = message["role"]
+    sources = message.get("sources", [])
+    stale_source_text = role == "assistant" and any(
+        "\ufffd" in str(source.get("excerpt", ""))
+        or any(0xE000 <= ord(char) <= 0xF8FF for char in str(source.get("excerpt", "")))
+        for source in sources
+    )
+    if stale_source_text:
+        with st.container(key=f"chat-stale-{index}"):
+            st.info("This saved answer contains text from an older, damaged PDF index. Open **Your documents**, choose **Prepare documents**, then ask again in a new chat.")
+        return
     direction = message_direction(message["content"])
     with st.container(key=f"chat-{role}-{direction}-{index}"):
         st.markdown(message["content"])
@@ -233,6 +243,11 @@ html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto
 [data-testid="stPopoverBody"],div[data-baseweb="popover"]>div{{background:{surface}!important;border:1px solid {border}!important;color:{text_color}!important}}
 [data-testid="stPopoverBody"] *{{color:{text_color}!important}}
 [data-testid="stPopoverBody"] input,[data-testid="stPopoverBody"] textarea,[data-testid="stPopoverBody"] [data-baseweb="select"]>div{{background:{input_background}!important;color:{text_color}!important;border-color:{widget_border}!important}}
+[data-testid="stPopoverBody"] [data-testid="stDateInput"],[data-testid="stPopoverBody"] [data-testid="stTimeInput"],[data-testid="stPopoverBody"] [data-baseweb="input"]>div,[data-baseweb="calendar"],[data-baseweb="calendar"]>div{{background:{surface}!important;color:{text_color}!important;border-color:{widget_border}!important}}
+[data-testid="stDateInput"] input,[data-testid="stTimeInput"] input{{background:{input_background}!important;color:{text_color}!important;-webkit-text-fill-color:{text_color}!important;border-color:{widget_border}!important;color-scheme:{'dark' if dark else 'light'}}}
+[data-testid="stDateInput"] input::-webkit-calendar-picker-indicator,[data-testid="stTimeInput"] input::-webkit-calendar-picker-indicator{{filter:{'invert(1)' if dark else 'none'};opacity:.85}}
+[data-baseweb="calendar"] *,[data-baseweb="datepicker"] *,[data-testid="stPopoverBody"] [data-testid="stDateInput"] *{{color:{text_color}!important}}
+[data-baseweb="calendar"] button:hover,[data-baseweb="calendar"] [aria-selected="true"]{{background:{subtle}!important;color:{text_color}!important}}
 [data-testid="stPopoverBody"] [data-testid="stCaptionContainer"],[data-testid="stPopoverBody"] [data-testid="stCaptionContainer"] *{{color:{muted}!important}}
 [data-testid="stPopoverBody"] button{{background:{surface}!important;color:{text_color}!important;border-color:{widget_border}!important}}
 [data-testid="stAlert"]{{background:{subtle}!important;border-color:{border}!important;color:{text_color}!important}}
