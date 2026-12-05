@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 
@@ -22,9 +23,10 @@ def _splitter() -> RecursiveCharacterTextSplitter:
 
 
 def _readable_page_text(path: Path, page: Document) -> str:
-    """Use Arabic-aware OCR when a PDF text layer contains broken Unicode."""
-    text = page.page_content or ""
-    if "\ufffd" not in text:
+    """Normalize PDF text and OCR pages whose Unicode mapping is damaged."""
+    text = unicodedata.normalize("NFKC", page.page_content or "")
+    damaged = "\ufffd" in text or any(unicodedata.category(char) == "Co" for char in text)
+    if not damaged:
         return text
     try:
         import pymupdf
@@ -47,10 +49,16 @@ def _readable_page_text(path: Path, page: Document) -> str:
                     None,
                 )
             ocr_page = pdf_page.get_textpage_ocr(
-                language="eng+ara", dpi=220, full=True, tessdata=tessdata
+                language="ara+eng", dpi=300, full=True, tessdata=tessdata
             )
-            ocr_text = pdf_page.get_text("text", textpage=ocr_page)
-        if ocr_text.strip() and ocr_text.count("\ufffd") < text.count("\ufffd"):
+            ocr_text = unicodedata.normalize("NFKC", pdf_page.get_text("text", textpage=ocr_page))
+        native_arabic = sum("\u0600" <= char <= "\u06ff" or "\ufb50" <= char <= "\ufdff" or "\ufe70" <= char <= "\ufeff" for char in text)
+        ocr_arabic = sum("\u0600" <= char <= "\u06ff" or "\ufb50" <= char <= "\ufdff" or "\ufe70" <= char <= "\ufeff" for char in ocr_text)
+        ocr_has_no_bad_chars = not any(
+            char == "\ufffd" or unicodedata.category(char) == "Co" for char in ocr_text
+        )
+        enough_arabic = not native_arabic or ocr_arabic >= max(4, native_arabic // 3)
+        if ocr_text.strip() and ocr_has_no_bad_chars and enough_arabic:
             return ocr_text
     except Exception:
         # Preserve the original extraction if OCR isn't available on this host.
@@ -118,7 +126,7 @@ def ingest_pdfs(
         try:
             content_hash = _file_hash(path)
             index_fingerprint = hashlib.sha256(
-                f"{content_hash}:arabic-ocr-v1".encode("utf-8")
+                f"{content_hash}:arabic-ocr-v2".encode("utf-8")
             ).hexdigest()
             stored = store.get(where={"source": path.name}, limit=1)
             metadata = next(iter(stored.get("metadatas", []) or []), None)
