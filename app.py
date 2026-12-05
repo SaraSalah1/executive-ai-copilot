@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import html
 from pathlib import Path
 from uuid import uuid4
 
@@ -35,6 +37,10 @@ if "conversation_id" not in st.session_state:
     st.session_state.conversation_id = uuid4().hex
 if "conversations" not in st.session_state:
     st.session_state.conversations = []
+if "upload_widget_version" not in st.session_state:
+    st.session_state.upload_widget_version = 0
+if "upload_notice" not in st.session_state:
+    st.session_state.upload_notice = None
 
 
 def save_current_conversation() -> None:
@@ -51,18 +57,18 @@ def save_current_conversation() -> None:
     })
     st.session_state.conversations = conversations
 dark = st.session_state.get("dark_mode", False)
-background = "#101827" if dark else "#f8fafc"
-surface = "#172338" if dark else "#ffffff"
-text_color = "#f1f5f9" if dark else "#101827"
-muted = "#bac7d8" if dark else "#40516b"
-border = "#34445d" if dark else "#cfdae8"
-subtle = "#1d2b42" if dark else "#eff6ff"
-accent = "#93c5fd" if dark else "#2563eb"
-success = "#6ee7b7" if dark else "#0f766e"
-warning = "#fbbf24" if dark else "#b45309"
-card_border = "#3b82f6" if dark else "#bfdbfe"
-input_background = "#111c2e" if dark else "#ffffff"
-widget_border = "#43536c" if dark else "#cbd5e1"
+background = "#0b1120" if dark else "#f7f9fc"
+surface = "#111c2e" if dark else "#ffffff"
+text_color = "#e8eef7" if dark else "#172033"
+muted = "#a9b7cc" if dark else "#52627a"
+border = "#2b3a50" if dark else "#d8e0eb"
+subtle = "#15243a" if dark else "#edf4ff"
+accent = "#82b9ff" if dark else "#2563eb"
+success = "#70d6a5" if dark else "#0f766e"
+warning = "#ffd17a" if dark else "#a6530c"
+card_border = "#36577f" if dark else "#c6dbff"
+input_background = "#0e192b" if dark else "#ffffff"
+widget_border = "#394a62" if dark else "#cbd5e1"
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -74,8 +80,12 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stToolbarActions"]{{display:none!important}}
 [data-testid="stSidebar"]{{background:#101827}}
 [data-testid="stSidebar"] *{{color:#f1f5f9}}
-[data-testid="stFileUploader"] section{{background:{surface};border:1px solid {widget_border};color:{text_color}}}
-[data-testid="stSidebar"] [data-testid="stFileUploader"] section{{background:#1d2b42;border-color:#34445d}}
+[data-testid="stFileUploaderDropzone"]{{background:{surface}!important;border:1.5px dashed {widget_border}!important;border-radius:16px!important;padding:1.1rem!important;transition:border-color .15s ease,background .15s ease}}
+[data-testid="stFileUploaderDropzone"]:hover{{border-color:{accent}!important;background:{subtle}!important}}
+[data-testid="stFileUploaderDropzone"] button{{border-radius:9px!important;background:{subtle}!important;color:{text_color}!important;border-color:{widget_border}!important}}
+[data-testid="stFileUploaderDropzone"] button:hover{{border-color:{accent}!important;color:{accent}!important}}
+[data-testid="stFileUploaderFile"]{{background:{surface}!important;border:1px solid {border}!important;border-radius:10px!important}}
+[data-testid="stFileUploader"] small,[data-testid="stFileUploader"] p{{color:{muted}!important}}
 [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stChatInput"] textarea{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stTextInput"] input::placeholder,[data-testid="stTextArea"] textarea::placeholder,[data-testid="stChatInput"] textarea::placeholder{{color:{muted};opacity:1}}
 [data-testid="stBottom"], [data-testid="stBottom"] > div, .stChatFloatingInputContainer{{background:{background}!important}}
@@ -85,6 +95,8 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stChatInput"] button:hover{{background:#1d4ed8!important;color:#fff!important}}
 [data-testid="stSelectbox"] [data-baseweb="select"]>div,[data-testid="stMultiSelect"] [data-baseweb="select"]>div{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stExpander"],[data-testid="stAlert"]{{background:{surface};border-color:{border};color:{text_color}}}
+[data-testid="stExpander"] summary:hover{{background:{subtle}}}
+[data-testid="stMarkdownContainer"] p,[data-testid="stMarkdownContainer"] li{{color:{text_color}}}
 [data-testid="stAlert"] [data-testid="stMarkdownContainer"] p{{color:{text_color}}}
 [data-testid="stCaptionContainer"]{{color:{muted}}}
 a{{color:{accent}}}
@@ -105,6 +117,12 @@ div[data-testid="stChatMessage"]{{background:{surface};border:1px solid {border}
 div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb}}
 div.stButton>button{{border-radius:9px;background:{surface};border-color:{widget_border};color:{text_color}}}
 div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;color:#ffffff}}
+.upload-intro{{padding:.2rem .1rem .8rem}}
+.upload-intro strong{{display:block;font-size:1rem;color:{text_color};margin-bottom:.2rem}}
+.upload-intro span{{font-size:.88rem;color:{muted}}}
+.upload-summary{{padding:.65rem .8rem;border:1px solid {border};border-radius:10px;background:{subtle};margin:.5rem 0;color:{text_color};font-size:.9rem}}
+.upload-file-list{{max-height:230px;overflow:auto;border:1px solid {border};border-radius:10px;padding:.55rem .8rem}}
+.upload-file-list div{{padding:.3rem 0;border-bottom:1px solid {border};overflow-wrap:anywhere;color:{muted};font-size:.84rem}}
 .workflow-progress{{padding:.65rem .8rem;border:1px solid {border};border-radius:12px;background:{surface};margin:.5rem 0}}
 .workflow-progress-title{{font-size:.78rem;color:{muted};font-weight:700;margin-bottom:.35rem}}
 .workflow-step{{font-size:.8rem;line-height:1.4;color:{text_color};overflow-wrap:anywhere}}
@@ -168,16 +186,25 @@ def indexed_chunk_count() -> int:
         return 0
 
 
-def index_documents(uploads=None) -> tuple[int, int]:
+def index_documents(uploads=None, on_progress=None) -> tuple[int, int, list[str]]:
     if uploads:
         for upload in uploads:
             safe_name = Path(upload.name).name
-            (session_upload_dir() / safe_name).write_bytes(upload.getvalue())
+            content = upload.getbuffer()
+            target = session_upload_dir() / safe_name
+            if target.exists() and hashlib.sha256(target.read_bytes()).digest() != hashlib.sha256(content).digest():
+                digest = hashlib.sha256(content).hexdigest()[:10]
+                target = target.with_name(f"{target.stem}-{digest}{target.suffix}")
+            target.write_bytes(content)
     paths = available_pdfs()
     if not paths:
-        return 0, 0
-    count = ingest_pdfs(paths, store=vector_store(st.session_state.session_id))
-    return count, len(paths)
+        return 0, 0, []
+    count, failures = ingest_pdfs(
+        paths,
+        store=vector_store(st.session_state.session_id),
+        on_progress=on_progress,
+    )
+    return count, len(paths), failures
 
 
 with st.sidebar:
@@ -208,44 +235,85 @@ with st.sidebar:
                             st.session_state.messages = []
                             st.session_state.latest_result = None
                         st.rerun()
-    with st.expander(f"Your documents · {len(available_pdfs())}", expanded=not bool(available_pdfs())):
-        uploads = st.file_uploader("Add PDF files", type=["pdf"], accept_multiple_files=True, key="knowledge_upload")
-        if st.button("Save documents", type="primary", key="save_documents", use_container_width=True):
-            try:
-                with st.spinner("Preparing documents…"):
-                    count, docs = index_documents(uploads)
-                if count:
-                    st.success(f"{docs} document(s) ready.")
-                    st.rerun()
-                else:
-                    st.warning("Choose one or more PDF files first.")
-            except Exception as exc:
-                st.error(f"Could not prepare documents: {exc}")
-        for file in available_pdfs():
-            st.caption(file.name)
     st.toggle("Dark mode", key="dark_mode")
 
 has_documents = bool(available_pdfs())
 has_index = indexed_chunk_count() > 0
+files = available_pdfs()
 
 if not st.session_state.messages:
     st.markdown("<div class='welcome'><h1 style='color:" + text_color + "'>What would you like to know?</h1><p style='color:" + muted + "'>Ask a question about your documents and get an answer with sources you can check.</p></div>", unsafe_allow_html=True)
-    if not has_documents:
-        st.info("Add a PDF from **Your documents** in the sidebar to get started.")
-    elif not has_index:
-        st.info("Your documents are not ready yet. Open **Your documents** in the sidebar and choose **Save documents**.")
-    else:
-        suggestions = [
-            "Summarize the key findings",
-            "What are the main risks?",
-            "Compare the main themes",
-        ]
-        prompt_cols = st.columns(len(suggestions))
-        for idx, (col, prompt) in enumerate(zip(prompt_cols, suggestions)):
-            with col:
-                if st.button(prompt, key=f"prompt-{idx}", use_container_width=True):
-                    st.session_state.pending_question = prompt
-                    st.rerun()
+
+with st.expander(f"Your documents ({len(files)})", expanded=not bool(files)):
+    notice = st.session_state.pop("upload_notice", None)
+    if notice:
+        if notice["failures"]:
+            st.warning(f"{notice['ready']:,} of {notice['total']:,} documents are ready. {len(notice['failures']):,} need attention.")
+            with st.expander("Files that need attention"):
+                for failure in notice["failures"]:
+                    st.caption(failure)
+        else:
+            st.success(f"{notice['total']:,} document(s) ready.")
+    st.markdown(
+        "<div class='upload-intro'><strong>Drop PDFs here or browse files</strong><span>Select or drop 100+ PDFs together. We'll prepare each document in small batches.</span></div>",
+        unsafe_allow_html=True,
+    )
+    uploads = st.file_uploader(
+        "Upload PDF documents",
+        type=["pdf"],
+        accept_multiple_files=True,
+        max_upload_size=200,
+        key=f"knowledge_upload_{st.session_state.upload_widget_version}",
+        label_visibility="collapsed",
+    )
+    if uploads:
+        total_upload_mb = sum(upload.size for upload in uploads) / (1024 * 1024)
+        st.markdown(
+            f"<div class='upload-summary'><b>{len(uploads):,} PDF(s) selected</b> · {total_upload_mb:,.1f} MB total</div>",
+            unsafe_allow_html=True,
+        )
+        if total_upload_mb >= 700:
+            st.warning("This is a large upload. For a more reliable transfer, add the files in smaller batches.")
+    if uploads or (files and not has_index):
+        action_label = f"Add and prepare {len(uploads):,} PDF(s)" if uploads else "Prepare documents"
+        if st.button(action_label, type="primary", key="prepare_documents", use_container_width=True):
+            progress = st.progress(0, text="Getting documents ready…")
+            try:
+                def update_progress(current: int, total: int, filename: str) -> None:
+                    progress.progress(current / total, text=f"Preparing {current:,} of {total:,}: {filename}")
+
+                _, document_count, failed_files = index_documents(uploads, on_progress=update_progress)
+                st.session_state.upload_notice = {
+                    "ready": document_count - len(failed_files),
+                    "total": document_count,
+                    "failures": failed_files,
+                }
+                st.session_state.upload_widget_version += 1
+                st.rerun()
+            except Exception as exc:
+                st.error(f"Could not prepare the documents: {exc}")
+    if files:
+        st.caption(f"{len(files):,} document(s) in this workspace")
+        with st.expander(f"View documents ({len(files):,})"):
+            names = "".join(f"<div>{html.escape(file.name)}</div>" for file in files)
+            st.markdown(f"<div class='upload-file-list'>{names}</div>", unsafe_allow_html=True)
+
+if not has_documents:
+    st.info("Add PDF documents above to get started.")
+elif not has_index:
+    st.info("Your documents need to be prepared before you can ask questions.")
+elif not st.session_state.messages:
+    suggestions = [
+        "Summarize the key findings",
+        "What are the main risks?",
+        "Compare the main themes",
+    ]
+    prompt_cols = st.columns(len(suggestions))
+    for idx, (col, prompt) in enumerate(zip(prompt_cols, suggestions)):
+        with col:
+            if st.button(prompt, key=f"prompt-{idx}", use_container_width=True):
+                st.session_state.pending_question = prompt
+                st.rerun()
 else:
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
