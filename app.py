@@ -73,6 +73,8 @@ st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
+/* Keep Streamlit's hover-only block toolbar from appearing beside the welcome heading. */
+[data-testid="stElementToolbar"],[data-testid="stHeaderActionElements"]{{display:none!important}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stSidebar"],[data-testid="stExpander"],[data-testid="stChatMessage"],[data-testid="stChatInput"],[data-testid="stFileUploaderDropzone"],[data-testid="stMarkdownContainer"] *,[data-testid="stCaptionContainer"] *,[role="status"],[role="status"] *,[role="alert"],[role="alert"] *,button,input,textarea{{transition:background-color 220ms ease,color 220ms ease,border-color 220ms ease,box-shadow 220ms ease}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{{background:{background};color:{text_color}}}
 [data-testid="stAppViewContainer"]{{overflow-x:hidden}}
@@ -114,10 +116,14 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stToggle"] [role="switch"]{{background:#aab7c8!important}}
 [data-testid="stToggle"] [role="switch"][aria-checked="true"]{{background:#2563eb!important}}
 a{{color:{accent}}}
-.brand{{font-weight:800;line-height:1.2;font-size:1.04rem;letter-spacing:.02em;margin:.35rem 0 1rem}}
-.brand span{{color:#93c5fd}}.crumb{{font-size:.83rem;color:{muted};margin:.25rem 0 1.4rem}}
-.welcome{{max-width:720px;margin:12vh auto 2rem;text-align:center}}
-.welcome h1{{font-size:2rem;font-weight:750;margin:0 0 .6rem}}
+.brand{{display:flex;align-items:center;gap:.7rem;margin:.45rem .1rem 1.25rem;line-height:1}}
+.brand-mark{{width:2.3rem;height:2.3rem;display:grid;place-items:center;flex:0 0 2.3rem;border-radius:.78rem;background:linear-gradient(145deg,#3b82f6,#1d4ed8);color:#fff;font-size:1.2rem;box-shadow:0 5px 14px #2563eb38}}
+.brand-type{{display:flex;flex-direction:column;gap:.28rem;white-space:nowrap}}
+.brand-type strong{{font-size:.91rem;font-weight:800;letter-spacing:.115em;color:#f8fafc}}
+.brand-type span{{font-size:.69rem;font-weight:700;letter-spacing:.2em;color:#93c5fd}}
+.crumb{{font-size:.83rem;color:{muted};margin:.25rem 0 1.4rem}}
+.welcome{{max-width:720px;margin:12vh auto 2rem;text-align:center;position:relative}}
+.welcome h1{{font-size:clamp(2rem,4vw,2.65rem);font-weight:750;letter-spacing:-.045em;line-height:1.14;margin:0 0 .8rem}}
 .welcome p{{font-size:1.02rem;line-height:1.5}}
 .hero{{padding:2rem 2.2rem;border-radius:18px;color:white;background:#101827;margin:.3rem 0 1.35rem}}
 .hero h1{{font-size:2.15rem;font-weight:800;color:white;margin:0 0 .5rem}}.hero p{{color:#dbe4f0;font-size:1.02rem;margin:0;max-width:820px}}
@@ -154,7 +160,7 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
   .hero{{padding:1.15rem;border-radius:14px;margin:.2rem 0 1rem}}
   .hero h1{{font-size:1.45rem;line-height:1.2}}
   .hero p{{font-size:.94rem}}
-  .welcome h1{{font-size:1.55rem}}
+  .welcome h1{{font-size:1.75rem;letter-spacing:-.035em}}
   .welcome p{{font-size:.94rem}}
   h1{{font-size:1.55rem!important;line-height:1.2!important}}
   h2{{font-size:1.25rem!important}}
@@ -222,7 +228,7 @@ def index_documents(uploads=None, on_progress=None) -> tuple[int, int, list[str]
 
 
 with st.sidebar:
-    st.markdown("<div class='brand'>EXECUTIVE<br><span>AI COPILOT</span></div>", unsafe_allow_html=True)
+    st.markdown("<div class='brand'><span class='brand-mark'>✦</span><span class='brand-type'><strong>EXECUTIVE</strong><span>AI COPILOT</span></span></div>", unsafe_allow_html=True)
     if st.button("＋ New chat", type="primary", use_container_width=True):
         save_current_conversation()
         st.session_state.conversation_id = uuid4().hex
