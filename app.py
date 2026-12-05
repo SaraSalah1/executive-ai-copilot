@@ -94,11 +94,14 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stChatInput"] button{{background:#2563eb!important;color:#fff!important;border:0}}
 [data-testid="stChatInput"] button:hover{{background:#1d4ed8!important;color:#fff!important}}
 [data-testid="stSelectbox"] [data-baseweb="select"]>div,[data-testid="stMultiSelect"] [data-baseweb="select"]>div{{background:{input_background};color:{text_color};border-color:{widget_border}}}
-[data-testid="stExpander"],[data-testid="stAlert"]{{background:{surface};border-color:{border};color:{text_color}}}
-[data-testid="stExpander"] summary:hover{{background:{subtle}}}
+[data-testid="stExpander"],[data-testid="stExpander"] details,[data-testid="stExpander"] summary,[data-testid="stExpander"] [data-testid="stExpanderDetails"]{{background:{surface}!important;border-color:{border}!important;color:{text_color}!important}}
+[data-testid="stExpander"] summary *{{color:{text_color}!important}}
+[data-testid="stExpander"] summary:hover{{background:{subtle}!important}}
+[data-testid="stAlert"]{{background:{subtle}!important;border-color:{border}!important;color:{text_color}!important}}
+[data-testid="stAlert"] *{{color:{text_color}!important}}
 [data-testid="stMarkdownContainer"] p,[data-testid="stMarkdownContainer"] li{{color:{text_color}}}
 [data-testid="stAlert"] [data-testid="stMarkdownContainer"] p{{color:{text_color}}}
-[data-testid="stCaptionContainer"]{{color:{muted}}}
+[data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] *{{color:{muted}!important;opacity:1!important}}
 a{{color:{accent}}}
 .brand{{font-weight:800;line-height:1.2;font-size:1.04rem;letter-spacing:.02em;margin:.35rem 0 1rem}}
 .brand span{{color:#93c5fd}}.crumb{{font-size:.83rem;color:{muted};margin:.25rem 0 1.4rem}}
