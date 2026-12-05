@@ -8,7 +8,7 @@ A responsive, chat-style workspace for asking questions about PDF reports and ch
 
 ## Features
 
-- PDF upload, indexing, retrieval, and source excerpts with page numbers.
+- Drag-and-drop or browse multiple PDFs (including 100+ at once), processed sequentially with progress and page-level sources.
 - Evidence-grounded answers coordinated by a LangGraph workflow.
 - Groq answers using a deployment-managed key in the hosted demo; local developers configure their own key in `.env`.
 - Citation review that flags answers when citations cannot be verified.
@@ -39,7 +39,7 @@ You need Python 3.11 or newer and your own Groq API key. Your key is not include
    ```
 
 5. Open the local address printed by Streamlit, usually `http://localhost:8501`.
-6. Expand **Your documents**, upload one or more text-based PDFs, and click **Save documents**. Ask your question in the same workspace, then open the citations under the answer.
+6. Expand **Your documents**, drag PDFs into the drop area or click **Browse files** to select multiple at once, then choose **Add and prepare**. Batches of 100+ PDFs are processed sequentially with progress; each file may be up to 200 MB. For very large total uploads, smaller batches are more reliable. Ask your question in the same workspace and open the citations under the answer.
 
 The provided repository intentionally excludes the PDFs, generated index, and API keys. Each person supplies their own documents and their own API key. No one else’s `.env` or key is needed to run the app.
 
