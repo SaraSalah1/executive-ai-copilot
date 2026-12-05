@@ -13,14 +13,22 @@ from src.executive_copilot.vectorstore import get_vector_store
 
 st.set_page_config(page_title="Executive AI Copilot", page_icon="◈", layout="wide", initial_sidebar_state="expanded")
 
+
+def configured_groq_api_key() -> str:
+    """Read a host-managed Streamlit secret, falling back to local .env."""
+    try:
+        cloud_secret = st.secrets.get("GROQ_API_KEY", "")
+    except Exception:
+        cloud_secret = ""
+    return str(cloud_secret or GROQ_API_KEY).strip()
+
+
+GROQ_API_KEY_FOR_APP = configured_groq_api_key()
+
 if "messages" not in st.session_state:
     st.session_state.messages = []
 if "session_id" not in st.session_state:
     st.session_state.session_id = uuid4().hex
-if "user_groq_api_key" not in st.session_state:
-    # Local VS Code demo convenience. On Streamlit Cloud, leave GROQ_API_KEY
-    # unset so visitors can supply their own key for their own session.
-    st.session_state.user_groq_api_key = GROQ_API_KEY
 if "latest_result" not in st.session_state:
     st.session_state.latest_result = None
 if "nav_target" in st.session_state:
@@ -185,17 +193,11 @@ with st.sidebar:
         st.session_state.navigation = "Copilot"
     st.radio("Workspace", navigation, key="navigation", label_visibility="collapsed")
     st.divider()
-    st.text_input(
-        "Your Groq API key",
-        type="password",
-        key="user_groq_api_key",
-        help="Held in this app session while used. It is not saved to chat history or project files.",
-        placeholder="gsk_…",
-    )
-    st.caption("Your key is sent to Groq to generate answers. The app does not save it to chat history or project files.")
     st.caption(f"{len(available_pdfs())} PDF(s) available · {indexed_chunk_count()} indexed passages")
-    has_api_key = bool(st.session_state.get("user_groq_api_key", "").strip())
-    st.caption("Your Groq key is ready" if has_api_key else "Add your Groq key to generate answers")
+    has_api_key = bool(GROQ_API_KEY_FOR_APP)
+    st.caption("AI answers are enabled for this demo" if has_api_key else "AI answers are not configured for this demo")
+    if has_api_key:
+        st.caption("Questions and retrieved passages are sent to Groq. This demo uses a project-managed key.")
     st.toggle("Dark mode", key="dark_mode")
 
 page = st.session_state.navigation
@@ -253,7 +255,7 @@ if page == "Copilot":
                     result = answer_question(
                         question,
                         store=vector_store(st.session_state.session_id),
-                        api_key=st.session_state.get("user_groq_api_key", ""),
+                        api_key=GROQ_API_KEY_FOR_APP,
                         on_update=lambda _node, update: render_workflow_progress(
                             live_progress, update.get("workflow", [])
                         ),
@@ -351,7 +353,7 @@ elif page == "Agent Workflow":
                     result = answer_question(
                         workflow_question,
                         store=vector_store(st.session_state.session_id),
-                        api_key=st.session_state.get("user_groq_api_key", ""),
+                        api_key=GROQ_API_KEY_FOR_APP,
                         on_update=lambda _node, update: render_workflow_progress(
                             progress, update.get("workflow", [])
                         ),
