@@ -130,6 +130,13 @@ def vector_store(session_id: str):
     return get_vector_store(persist_directory=index_dir, collection_name=f"exec-{session_id}")
 
 
+def indexed_chunk_count() -> int:
+    try:
+        return int(vector_store(st.session_state.session_id)._collection.count())
+    except Exception:
+        return 0
+
+
 def index_documents(uploads=None) -> tuple[int, int]:
     if uploads:
         for upload in uploads:
@@ -186,7 +193,7 @@ with st.sidebar:
         placeholder="gsk_…",
     )
     st.caption("Your key is sent to Groq to generate answers. The app does not save it to chat history or project files.")
-    st.caption(f"{len(available_pdfs())} PDF(s) available in this session")
+    st.caption(f"{len(available_pdfs())} PDF(s) available · {indexed_chunk_count()} indexed passages")
     has_api_key = bool(st.session_state.get("user_groq_api_key", "").strip())
     st.caption("Your Groq key is ready" if has_api_key else "Add your Groq key to generate answers")
     st.toggle("Dark mode", key="dark_mode")
@@ -197,7 +204,9 @@ st.markdown(f"<div class='crumb'>Workspace&nbsp; / &nbsp;{page}</div>", unsafe_a
 if page == "Copilot":
     st.markdown("<div class='hero'><div style='color:#93c5fd;font-size:.76rem;font-weight:800;letter-spacing:.12em'>EXECUTIVE KNOWLEDGE WORKSPACE</div><h1>From documents to decisions.</h1><p>Ask questions, compare evidence, receive structured insights and inspect the source behind each claim.</p></div>", unsafe_allow_html=True)
     x, y, z = st.columns(3)
-    with x: metric_tile("Knowledge base", f"{len(available_pdfs())} PDFs", "Available to this session")
+    chunk_count = indexed_chunk_count()
+    index_detail = f"{chunk_count} searchable passages" if chunk_count else "Open Knowledge Base and click Index / refresh"
+    with x: metric_tile("Knowledge base", f"{len(available_pdfs())} PDFs", index_detail)
     with y: metric_tile("Answer engine", "Groq" if has_api_key else "Your key needed", "Model answers" if has_api_key else "Add your Groq key in the sidebar")
     with z: metric_tile("Workflow", "LangGraph", "Research · Analysis · Review")
     st.write("")
@@ -245,7 +254,7 @@ if page == "Copilot":
                     )
             except Exception as exc:
                 result = {"answer": f"The copilot could not complete this request ({type(exc).__name__}). Confirm the documents are indexed, then retry.", "status": "error", "sources": [], "workflow": []}
-            status_labels = {"reviewed": ("Reviewed", "ok"), "unverified": ("Needs review", "warn"), "evidence_preview": ("Evidence preview", "warn"), "insufficient_evidence": ("Insufficient evidence", "warn"), "error": ("Retry available", "warn")}
+            status_labels = {"reviewed": ("Reviewed", "ok"), "unverified": ("Needs review", "warn"), "evidence_preview": ("Evidence preview", "warn"), "insufficient_evidence": ("Insufficient evidence", "warn"), "empty_index": ("Index required", "warn"), "error": ("Retry available", "warn")}
             label, kind = status_labels.get(result["status"], (result["status"].replace("_", " ").title(), "warn"))
             cls = "status-ok" if kind == "ok" else "status-warn"
             st.markdown(f"<span class='{cls}'>● {label}</span>", unsafe_allow_html=True)
@@ -286,6 +295,11 @@ elif page == "Knowledge Base":
         except Exception as exc:
             st.error(f"Indexing failed: {exc}")
     files = available_pdfs()
+    chunk_count = indexed_chunk_count()
+    if files and not chunk_count:
+        st.warning("Your PDF is available, but no passages are indexed yet. Click **Index / refresh knowledge base** above before asking Copilot.")
+    elif chunk_count:
+        st.success(f"Knowledge base ready · {chunk_count} searchable passages from {len(files)} PDF(s).")
     left, right = st.columns([1.15, 1])
     with left:
         st.markdown("### Approved knowledge base")
