@@ -32,6 +32,16 @@ def _source_record(index: int, document, score: float) -> dict[str, Any]:
     }
 
 
+def _is_document_overview_question(question: str) -> bool:
+    normalized = re.sub(r"[^a-z0-9]+", " ", question.lower()).strip()
+    asks_for_overview = any(
+        phrase in normalized
+        for phrase in ("summar", "overview", "key insight", "main point", "talk about", "what is it about")
+    ) or ("explain" in normalized and "about" in normalized)
+    mentions_document = any(word in normalized.split() for word in ("document", "documents", "pdf", "pdfs", "report", "reports", "file", "files"))
+    return asks_for_overview and mentions_document
+
+
 def _research(state: CopilotState, *, store) -> CopilotState:
     indexed_count = int(store._collection.count())
     if not indexed_count:
@@ -44,8 +54,15 @@ def _research(state: CopilotState, *, store) -> CopilotState:
                 {"agent": "Review Agent", "status": "pending"},
             ],
         }
-    matches = store.similarity_search_with_relevance_scores(state["question"], k=TOP_K)
+    overview_question = _is_document_overview_question(state["question"])
+    result_limit = min(indexed_count, 20) if overview_question else TOP_K
+    matches = store.similarity_search_with_relevance_scores(state["question"], k=result_limit)
     relevant = [(doc, score) for doc, score in matches if float(score) >= MIN_RELEVANCE_SCORE]
+    # For broad summary requests against a small corpus, lexical scores tend to
+    # under-rank useful introductory passages. Include the full small corpus so
+    # the answer model can summarize only what the indexed source actually says.
+    if overview_question and indexed_count <= 20:
+        relevant = matches
     sources = [_source_record(i, doc, score) for i, (doc, score) in enumerate(relevant, start=1)]
     return {
         "sources": sources,
