@@ -31,10 +31,25 @@ if "session_id" not in st.session_state:
     st.session_state.session_id = uuid4().hex
 if "latest_result" not in st.session_state:
     st.session_state.latest_result = None
-if "nav_target" in st.session_state:
-    st.session_state.navigation = st.session_state.pop("nav_target")
+if "conversation_id" not in st.session_state:
+    st.session_state.conversation_id = uuid4().hex
+if "conversations" not in st.session_state:
+    st.session_state.conversations = []
 
 
+def save_current_conversation() -> None:
+    messages = st.session_state.messages
+    if not messages:
+        return
+    first_question = next((item["content"] for item in messages if item["role"] == "user"), "New conversation")
+    conversations = [item for item in st.session_state.conversations if item["id"] != st.session_state.conversation_id]
+    conversations.append({
+        "id": st.session_state.conversation_id,
+        "title": first_question[:48] + ("…" if len(first_question) > 48 else ""),
+        "messages": list(messages),
+        "latest_result": st.session_state.latest_result,
+    })
+    st.session_state.conversations = conversations
 dark = st.session_state.get("dark_mode", False)
 background = "#101827" if dark else "#f8fafc"
 surface = "#172338" if dark else "#ffffff"
@@ -54,7 +69,7 @@ st.markdown(f"""
 html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{{background:{background};color:{text_color}}}
 [data-testid="stAppViewContainer"]{{overflow-x:hidden}}
-[data-testid="stMainBlockContainer"]{{width:100%;max-width:1500px;padding:1.5rem clamp(1rem,3vw,3rem) 3rem;color:{text_color}}}
+[data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;padding:1.5rem clamp(1rem,3vw,3rem) 3rem;color:{text_color}}}
 [data-testid="stHeader"]{{background:transparent}}
 [data-testid="stToolbarActions"]{{display:none!important}}
 [data-testid="stSidebar"]{{background:#101827}}
@@ -75,6 +90,9 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 a{{color:{accent}}}
 .brand{{font-weight:800;line-height:1.2;font-size:1.04rem;letter-spacing:.02em;margin:.35rem 0 1rem}}
 .brand span{{color:#93c5fd}}.crumb{{font-size:.83rem;color:{muted};margin:.25rem 0 1.4rem}}
+.welcome{{max-width:720px;margin:12vh auto 2rem;text-align:center}}
+.welcome h1{{font-size:2rem;font-weight:750;margin:0 0 .6rem}}
+.welcome p{{font-size:1.02rem;line-height:1.5}}
 .hero{{padding:2rem 2.2rem;border-radius:18px;color:white;background:#101827;margin:.3rem 0 1.35rem}}
 .hero h1{{font-size:2.15rem;font-weight:800;color:white;margin:0 0 .5rem}}.hero p{{color:#dbe4f0;font-size:1.02rem;margin:0;max-width:820px}}
 .eyebrow{{color:{accent};text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;font-weight:800;margin-bottom:.45rem}}
@@ -94,6 +112,7 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
   [data-testid="stMainBlockContainer"]{{padding:1.1rem 1rem 2rem}}
   .hero{{padding:1.5rem}}
   .hero h1{{font-size:1.8rem}}
+  .welcome{{margin:8vh auto 1.5rem}}
   [data-testid="stHorizontalBlock"]{{flex-wrap:wrap;gap:.75rem}}
   [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{{min-width:calc(50% - .5rem)!important;flex:1 1 calc(50% - .5rem)!important}}
 }}
@@ -103,6 +122,8 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
   .hero{{padding:1.15rem;border-radius:14px;margin:.2rem 0 1rem}}
   .hero h1{{font-size:1.45rem;line-height:1.2}}
   .hero p{{font-size:.94rem}}
+  .welcome h1{{font-size:1.55rem}}
+  .welcome p{{font-size:.94rem}}
   h1{{font-size:1.55rem!important;line-height:1.2!important}}
   h2{{font-size:1.25rem!important}}
   [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{{min-width:100%!important;flex:1 1 100%!important;width:100%!important}}
@@ -159,268 +180,119 @@ def index_documents(uploads=None) -> tuple[int, int]:
     return count, len(paths)
 
 
-def metric_tile(label: str, value: str, detail: str) -> None:
-    st.markdown(f"<div class='tile'><div class='tile-copy'>{label}</div><div class='stat'>{value}</div><div class='tile-copy'>{detail}</div></div>", unsafe_allow_html=True)
-
-
-def render_workflow_progress(container, workflow: list[dict[str, str]], heading: str = "Agent progress") -> None:
-    """Render concise stage state without exposing model chain-of-thought."""
-    if not workflow:
-        return
-    with container.container():
-        st.markdown(f"<div class='workflow-progress-title'>{heading}</div>", unsafe_allow_html=True)
-        columns = st.columns(len(workflow))
-        for column, step in zip(columns, workflow):
-            status = step.get("status", "pending")
-            symbol = "✓" if status == "complete" else "…" if status in {"pending", "reviewing"} else "!"
-            color = "#15803d" if status == "complete" else "#b45309" if symbol == "!" else "#2563eb"
-            with column:
-                st.markdown(
-                    f"<div class='workflow-step'><b style='color:{color}'>{symbol} {step.get('agent','Agent')}</b><br>{status}</div>",
-                    unsafe_allow_html=True,
-                )
-
-
 with st.sidebar:
     st.markdown("<div class='brand'>EXECUTIVE<br><span>AI COPILOT</span></div>", unsafe_allow_html=True)
     if st.button("＋ New chat", type="primary", use_container_width=True):
+        save_current_conversation()
+        st.session_state.conversation_id = uuid4().hex
         st.session_state.messages = []
         st.session_state.latest_result = None
-        st.session_state.nav_target = "Copilot"
         st.rerun()
-    navigation = ["Copilot", "Knowledge Base", "Agent Workflow"]
-    if "navigation" not in st.session_state:
-        st.session_state.navigation = "Copilot"
-    elif st.session_state.navigation not in navigation:
-        st.session_state.navigation = "Copilot"
-    st.radio("Workspace", navigation, key="navigation", label_visibility="collapsed")
-    st.divider()
-    st.caption(f"{len(available_pdfs())} PDF(s) available · {indexed_chunk_count()} indexed passages")
-    has_api_key = bool(GROQ_API_KEY_FOR_APP)
-    st.caption("AI answers are enabled for this demo" if has_api_key else "AI answers are not configured for this demo")
-    if has_api_key:
-        st.caption("Questions and retrieved passages are sent to Groq. This demo uses a project-managed key.")
+    if st.session_state.conversations:
+        with st.expander("Recent chats", expanded=True):
+            for conversation in reversed(st.session_state.conversations):
+                row = st.columns([5, 1])
+                with row[0]:
+                    if st.button(conversation["title"], key=f"chat-{conversation['id']}", use_container_width=True):
+                        save_current_conversation()
+                        selected = next((item for item in st.session_state.conversations if item["id"] == conversation["id"]), conversation)
+                        st.session_state.conversation_id = selected["id"]
+                        st.session_state.messages = list(selected["messages"])
+                        st.session_state.latest_result = selected.get("latest_result")
+                        st.rerun()
+                with row[1]:
+                    if st.button("×", key=f"delete-{conversation['id']}", help="Delete this conversation"):
+                        st.session_state.conversations = [item for item in st.session_state.conversations if item["id"] != conversation["id"]]
+                        if st.session_state.conversation_id == conversation["id"]:
+                            st.session_state.conversation_id = uuid4().hex
+                            st.session_state.messages = []
+                            st.session_state.latest_result = None
+                        st.rerun()
+    with st.expander(f"Your documents · {len(available_pdfs())}", expanded=not bool(available_pdfs())):
+        uploads = st.file_uploader("Add PDF files", type=["pdf"], accept_multiple_files=True, key="knowledge_upload")
+        if st.button("Save documents", type="primary", key="save_documents", use_container_width=True):
+            try:
+                with st.spinner("Preparing documents…"):
+                    count, docs = index_documents(uploads)
+                if count:
+                    st.success(f"{docs} document(s) ready.")
+                    st.rerun()
+                else:
+                    st.warning("Choose one or more PDF files first.")
+            except Exception as exc:
+                st.error(f"Could not prepare documents: {exc}")
+        for file in available_pdfs():
+            st.caption(file.name)
     st.toggle("Dark mode", key="dark_mode")
 
-page = st.session_state.navigation
-st.markdown(f"<div class='crumb'>Workspace&nbsp; / &nbsp;{page}</div>", unsafe_allow_html=True)
+has_documents = bool(available_pdfs())
+has_index = indexed_chunk_count() > 0
 
-if page == "Copilot":
-    st.markdown("<div class='hero'><div style='color:#93c5fd;font-size:.76rem;font-weight:800;letter-spacing:.12em'>EXECUTIVE KNOWLEDGE WORKSPACE</div><h1>From documents to decisions.</h1><p>Ask questions, compare evidence, receive structured insights and inspect the source behind each claim.</p></div>", unsafe_allow_html=True)
-    x, y, z = st.columns(3)
-    chunk_count = indexed_chunk_count()
-    index_detail = (
-        f"{chunk_count} searchable passages"
-        if chunk_count
-        else "PDFs need indexing in Knowledge Base"
-        if available_pdfs()
-        else "Upload PDFs in Knowledge Base to begin"
-    )
-    with x: metric_tile("Knowledge base", f"{len(available_pdfs())} PDFs", index_detail)
-    with y: metric_tile("Answer engine", "Groq" if has_api_key else "Your key needed", "Model answers" if has_api_key else "Add your Groq key in the sidebar")
-    with z: metric_tile("Workflow", "LangGraph", "Research · Analysis · Review")
-    st.write("")
-    st.markdown("<div class='eyebrow'>AI COPILOT</div><h1 style='margin:0;color:" + text_color + "'>Intelligence for better decisions.</h1><p style='color:" + muted + "'>Search, analyze and verify your business knowledge.</p>", unsafe_allow_html=True)
-    if st.session_state.messages and st.button("Clear conversation", key="clear_conversation"):
-        st.session_state.messages = []
-        st.session_state.latest_result = None
-        st.rerun()
-    suggestions = [
-        ("Summarize documents", "Get executive insights", "Summarize the key insights across the available documents."),
-        ("Compare documents", "Discover key differences", "Compare the main sustainability and impact themes across the available documents."),
-        ("Analyze information", "Explore strategic insights", "What recurring strategic themes appear across the documents?"),
-        ("Verify a claim", "Find supporting evidence", "What evidence in the documents supports a key claim? Include source pages."),
-    ]
-    buttons = st.columns(2)
-    for idx, (title, subtitle, prompt_text) in enumerate(suggestions):
-        with buttons[idx % 2]:
-            if st.button(f"{title}\n{subtitle}", key=f"suggestion-{idx}", use_container_width=True):
-                st.session_state.pending_question = prompt_text
-
+if not st.session_state.messages:
+    st.markdown("<div class='welcome'><h1 style='color:" + text_color + "'>What would you like to know?</h1><p style='color:" + muted + "'>Ask a question about your documents and get an answer with sources you can check.</p></div>", unsafe_allow_html=True)
+    if not has_documents:
+        st.info("Add a PDF from **Your documents** in the sidebar to get started.")
+    elif not has_index:
+        st.info("Your documents are not ready yet. Open **Your documents** in the sidebar and choose **Save documents**.")
+    else:
+        suggestions = [
+            "Summarize the key findings",
+            "What are the main risks?",
+            "Compare the main themes",
+        ]
+        prompt_cols = st.columns(len(suggestions))
+        for idx, (col, prompt) in enumerate(zip(prompt_cols, suggestions)):
+            with col:
+                if st.button(prompt, key=f"prompt-{idx}", use_container_width=True):
+                    st.session_state.pending_question = prompt
+                    st.rerun()
+else:
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
             if message["role"] == "assistant" and message.get("sources"):
-                with st.expander(f"Evidence & sources · {len(message['sources'])}"):
+                with st.expander(f"Sources · {len(message['sources'])}"):
                     for source in message["sources"]:
                         st.markdown(f"**[{source['id']}] {source['source']} · page {source['page']}**")
                         st.write(source["excerpt"])
-    typed_question = st.chat_input("Ask anything about your documents…")
-    question = typed_question or st.session_state.pop("pending_question", None)
-    if question:
-        st.session_state.messages.append({"role": "user", "content": question})
-        with st.chat_message("user"): st.markdown(question)
-        with st.chat_message("assistant"):
-            live_progress = st.empty()
-            try:
-                with st.spinner("Researching approved documents, analyzing evidence, and reviewing citations…"):
-                    result = answer_question(
-                        question,
-                        store=vector_store(st.session_state.session_id),
-                        api_key=GROQ_API_KEY_FOR_APP,
-                        on_update=lambda _node, update: render_workflow_progress(
-                            live_progress, update.get("workflow", [])
-                        ),
-                    )
-            except Exception as exc:
-                result = {"answer": f"The copilot could not complete this request ({type(exc).__name__}). Confirm the documents are indexed, then retry.", "status": "error", "sources": [], "workflow": []}
-            status_labels = {"reviewed": ("Reviewed", "ok"), "unverified": ("Needs review", "warn"), "evidence_preview": ("Evidence preview", "warn"), "insufficient_evidence": ("Insufficient evidence", "warn"), "empty_index": ("Index required", "warn"), "invalid_api_key": ("Check API key", "warn"), "error": ("Retry available", "warn")}
-            label, kind = status_labels.get(result["status"], (result["status"].replace("_", " ").title(), "warn"))
-            cls = "status-ok" if kind == "ok" else "status-warn"
-            st.markdown(f"<span class='{cls}'>● {label}</span>", unsafe_allow_html=True)
-            c_answer, c_evidence = st.columns([1.55, 1])
-            with c_answer:
-                st.markdown("#### Executive response")
-                st.markdown(result["answer"])
-            with c_evidence:
-                st.markdown("#### Evidence & sources")
-                if result.get("sources"):
-                    for source in result["sources"]:
-                        with st.expander(f"[{source['id']}] {source['source']} · p. {source['page']}"):
-                            st.write(source["excerpt"])
-                            st.caption(f"Retrieval relevance: {source['score']:.0%}")
-                else:
-                    st.caption("No supporting passages were retrieved.")
-            if result.get("workflow"):
-                with st.expander("Agent workflow status"):
-                    for step in result["workflow"]:
-                        status = step["status"]
-                        icon = "✓" if status == "complete" else "!" if "evidence" in status or "verified" in status else "·"
-                        st.write(f"{icon} **{step['agent']}** — {status}")
-            st.session_state.messages.append({"role": "assistant", "content": result["answer"], "sources": result.get("sources", [])})
-            st.session_state.latest_result = result
-    st.caption("AI-assisted insights. Human-led decisions.")
 
-elif page == "Knowledge Base":
-    st.markdown("<div class='eyebrow'>APPROVED DOCUMENTS</div><h1 style='margin:0;color:" + text_color + "'>Knowledge base & source viewer</h1><p style='color:" + muted + "'>Review the PDFs used for retrieval and inspect source passages.</p>", unsafe_allow_html=True)
-    uploads = st.file_uploader("Add approved PDF documents", type=["pdf"], accept_multiple_files=True, key="knowledge_upload")
-    if st.button("Index / refresh knowledge base", type="primary"):
+question = st.chat_input("Ask about your documents…", disabled=not (has_documents and has_index))
+question = question or st.session_state.pop("pending_question", None)
+if question:
+    st.session_state.messages.append({"role": "user", "content": question})
+    with st.chat_message("user"):
+        st.markdown(question)
+    with st.chat_message("assistant"):
         try:
-            with st.spinner("Extracting text, preserving pages and building the local index…"):
-                count, docs = index_documents(uploads)
-            if count:
-                st.success(f"Indexed {count} passages from {docs} PDFs.")
-            else:
-                st.warning("Add approved PDF documents first.")
-        except Exception as exc:
-            st.error(f"Indexing failed: {exc}")
-    files = available_pdfs()
-    chunk_count = indexed_chunk_count()
-    if files and not chunk_count:
-        st.warning("Your PDF is available, but no passages are indexed yet. Click **Index / refresh knowledge base** above before asking Copilot.")
-    elif chunk_count:
-        st.success(f"Knowledge base ready · {chunk_count} searchable passages from {len(files)} PDF(s).")
-    left, right = st.columns([1.15, 1])
-    with left:
-        st.markdown("### Approved knowledge base")
-        st.caption(f"{len(files)} PDF(s) available in this session · uploaded PDFs and indexes are isolated by browser session")
-        if files:
-            for file in files:
-                try:
-                    reader = PdfReader(str(file))
-                    pages = len(reader.pages)
-                except Exception:
-                    pages = "Unreadable"
-                st.markdown(f"<div class='tile' style='min-height:0;padding:.8rem 1rem;margin:.45rem 0'><b>{file.name}</b><span style='float:right;color:{muted}'>{pages} pages</span></div>", unsafe_allow_html=True)
-        else:
-            st.info("No documents yet. Upload approved PDFs above.")
-    with right:
-        st.markdown("### Source viewer")
-        latest = st.session_state.latest_result or {}
-        sources = latest.get("sources", [])
-        if sources:
-            for source in sources:
-                st.markdown(f"**{source['source']} · page {source['page']}**")
-                st.info(source["excerpt"])
-                st.caption("Retrieved for the latest question")
-        else:
-            st.info("Ask a question in Copilot to see original supporting passages and page references here.")
+            with st.spinner("Reviewing your documents…"):
+                result = answer_question(
+                    question,
+                    store=vector_store(st.session_state.session_id),
+                    api_key=GROQ_API_KEY_FOR_APP,
+                )
+        except Exception:
+            result = {"answer": "I couldn't create an answer right now. Please try again.", "status": "error", "sources": [], "workflow": []}
+        status_labels = {
+            "reviewed": ("Sources checked", "ok"),
+            "unverified": ("Review answer", "warn"),
+            "evidence_preview": ("Review sources", "warn"),
+            "insufficient_evidence": ("Not enough information", "warn"),
+            "empty_index": ("Add documents", "warn"),
+            "invalid_api_key": ("Service unavailable", "warn"),
+            "error": ("Please retry", "warn"),
+        }
+        label, kind = status_labels.get(result["status"], ("Review answer", "warn"))
+        cls = "status-ok" if kind == "ok" else "status-warn"
+        st.markdown(f"<span class='{cls}'>● {label}</span>", unsafe_allow_html=True)
+        st.markdown("#### Answer")
+        st.markdown(result["answer"])
+        if result.get("sources"):
+            st.markdown("#### Sources")
+            for source in result["sources"]:
+                with st.expander(f"[{source['id']}] {source['source']} · p. {source['page']}"):
+                    st.write(source["excerpt"])
+    st.session_state.messages.append({"role": "assistant", "content": result["answer"], "sources": result.get("sources", [])})
+    st.session_state.latest_result = result
 
-elif page == "Agent Workflow":
-    st.markdown("<div class='eyebrow'>ORCHESTRATION</div><h1 style='margin:0;color:" + text_color + "'>Research, analyze, review.</h1><p style='color:" + muted + "'>The workflow exposes status and evidence, not internal model reasoning.</p>", unsafe_allow_html=True)
-    with st.form("agent_workflow_form"):
-        workflow_question = st.text_input(
-            "Question for the agents",
-            placeholder="For example: What climate goals does Microsoft report?",
-            key="workflow_question",
-        )
-        run_workflow = st.form_submit_button("Run agent workflow", type="primary", use_container_width=True)
-    if run_workflow:
-        if not workflow_question.strip():
-            st.warning("Enter a question so the agents know what to research.")
-        else:
-            progress = st.empty()
-            try:
-                with st.spinner("Running Research, Analysis, and Review in LangGraph…"):
-                    result = answer_question(
-                        workflow_question,
-                        store=vector_store(st.session_state.session_id),
-                        api_key=GROQ_API_KEY_FOR_APP,
-                        on_update=lambda _node, update: render_workflow_progress(
-                            progress, update.get("workflow", [])
-                        ),
-                    )
-            except Exception as exc:
-                result = {
-                    "answer": f"The workflow could not complete ({type(exc).__name__}). Check the knowledge index and retry.",
-                    "status": "error",
-                    "sources": [],
-                    "workflow": [
-                        {"agent": "Research Agent", "status": "not run"},
-                        {"agent": "Analysis Agent", "status": "not run"},
-                        {"agent": "Review Agent", "status": "not run"},
-                    ],
-                }
-            st.session_state.latest_result = result
-            st.session_state.messages.extend([
-                {"role": "user", "content": workflow_question},
-                {"role": "assistant", "content": result["answer"], "sources": result.get("sources", [])},
-            ])
-            st.rerun()
-    workflow = (st.session_state.latest_result or {}).get("workflow", [])
-    defaults = [
-        ("01", "Ask a question", "Enter a question for the approved documents."),
-        ("02", "Research Agent", "Retrieve relevant evidence and page metadata."),
-        ("03", "Analysis Agent", "Synthesize findings from retrieved passages."),
-        ("04", "Review Agent", "Check source references and evidence coverage."),
-    ]
-    status_by_agent = {item["agent"]: item["status"] for item in workflow}
-    cols = st.columns(4)
-    names = {"Research Agent": "Research Agent", "Analysis Agent": "Analysis Agent", "Review Agent": "Review Agent"}
-    for i, (number, title, description) in enumerate(defaults):
-        with cols[i]:
-            status = ("Submitted" if workflow else "Ready") if i == 0 else status_by_agent.get(names.get(title, ""), "Ready")
-            st.markdown(f"<div class='tile' style='min-height:135px'><div class='eyebrow'>{number}</div><div class='tile-title'>{title}</div><div class='tile-copy'>{description}</div><div style='margin-top:.55rem;color:{'#0f766e' if status=='complete' else '#b45309' if status not in ('Ready','pending') else muted};font-weight:700'>● {status}</div></div>", unsafe_allow_html=True)
-    latest_result = st.session_state.latest_result or {}
-    if latest_result:
-        st.markdown("### Latest workflow result")
-        label = latest_result.get("status", "unknown").replace("_", " ").title()
-        st.caption(f"Outcome: {label}")
-        st.markdown(latest_result.get("answer", "No answer was produced."))
-        for source in latest_result.get("sources", []):
-            with st.expander(f"[{source['id']}] {source['source']} · p. {source['page']}"):
-                st.write(source["excerpt"])
-    st.write("")
-    good, limited = st.columns(2)
-    with good:
-        st.markdown("<div class='tile'><div class='tile-title' style='color:#0f766e'>Supported answer</div><div class='tile-copy'>Show a concise response, findings, and source excerpts.</div></div>", unsafe_allow_html=True)
-    with limited:
-        st.markdown("<div class='tile'><div class='tile-title' style='color:#b45309'>Insufficient evidence</div><div class='tile-copy'>Explain the limit, suggest a narrower question, and never invent an answer.</div></div>", unsafe_allow_html=True)
-    st.caption("Additional states: searching, analyzing, reviewing, API unavailable, empty knowledge base, and retry. Only show completion when returned by the workflow.")
-    with st.expander("Evaluation guidance"):
-        st.markdown("### Measure answer quality")
-        st.info("No evaluation results have been recorded yet. The project plan's 90% figure is a proposed target, not a measured result.")
-        measures = [
-            ("Retrieval relevance", "Did retrieved passages contain evidence needed to answer?"),
-            ("Answer correctness", "Did the response match the reference answer?"),
-            ("Grounding", "Was each factual statement supported by source text?"),
-            ("Citation accuracy", "Did document and page references support the claim?"),
-            ("Unsupported questions", "Did the copilot abstain when the answer was absent?"),
-            ("Workflow reliability", "Did ingestion and question answering finish cleanly?"),
-        ]
-        cols = st.columns(3)
-        for i, (title, desc) in enumerate(measures):
-            with cols[i % 3]:
-                st.markdown(f"<div class='tile' style='margin:.35rem 0'><div class='tile-title'>{title}</div><div class='tile-copy'>{desc}</div><div class='status-warn' style='margin-top:.6rem'>Not measured</div></div>", unsafe_allow_html=True)
-        st.caption("Use docs/evaluation.md before making quality claims.")
+st.caption("AI can make mistakes. Questions and relevant passages are processed by AI; avoid sensitive files.")
 
