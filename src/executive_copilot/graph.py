@@ -34,12 +34,10 @@ def _source_record(index: int, document, score: float) -> dict[str, Any]:
 
 def _is_document_overview_question(question: str) -> bool:
     normalized = re.sub(r"[^a-z0-9]+", " ", question.lower()).strip()
-    asks_for_overview = any(
+    return any(
         phrase in normalized
         for phrase in ("summar", "overview", "key insight", "main point", "talk about", "what is it about")
     ) or ("explain" in normalized and "about" in normalized)
-    mentions_document = any(word in normalized.split() for word in ("document", "documents", "pdf", "pdfs", "report", "reports", "file", "files"))
-    return asks_for_overview and mentions_document
 
 
 def _research(state: CopilotState, *, store) -> CopilotState:
@@ -61,8 +59,12 @@ def _research(state: CopilotState, *, store) -> CopilotState:
     # For broad summary requests against a small corpus, lexical scores tend to
     # under-rank useful introductory passages. Include the full small corpus so
     # the answer model can summarize only what the indexed source actually says.
-    if overview_question and indexed_count <= 20:
+    if overview_question:
         relevant = matches
+    elif not relevant and matches:
+        # Keep the best passages as context so a sparse or imperfect index does
+        # not reject a useful query before the answer model can judge evidence.
+        relevant = matches[: min(3, len(matches))]
     sources = [_source_record(i, doc, score) for i, (doc, score) in enumerate(relevant, start=1)]
     return {
         "sources": sources,
@@ -83,7 +85,7 @@ def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotStat
         workflow[2]["status"] = "not run"
         if state.get("indexed_count", 0) == 0:
             return {
-                "answer": "No document passages are indexed yet. Open Knowledge Base, upload a PDF, and click **Index / refresh knowledge base**. Then retry your question.",
+                "answer": "Your PDFs are not ready to search yet. Open **Your documents**, prepare the files, and try again.",
                 "status": "empty_index",
                 "workflow": workflow,
             }
@@ -126,12 +128,9 @@ def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotStat
         workflow[1]["status"] = "request encoding error" if isinstance(exc, UnicodeEncodeError) else "API unavailable"
         workflow[2]["status"] = "not run"
         if isinstance(exc, UnicodeEncodeError):
-            answer = (
-                "The request could not encode some text sent to Groq. Clear and re-enter your API key as plain text. "
-                "If it still fails, re-upload and re-index the PDF, then retry."
-            )
+            answer = "The AI service couldn't process this request. Please try again in a moment."
         else:
-            answer = f"The Analysis Agent could not reach the answer service ({type(exc).__name__}). Please retry in a moment."
+            answer = "The AI service couldn't complete this request. Please try again in a moment."
         return {
             "answer": answer,
             "status": "error",
@@ -159,6 +158,19 @@ def _review(state: CopilotState) -> CopilotState:
         return f"[{', '.join(kept)}]" if kept else ""
 
     answer = re.sub(r"\[(\d+(?:\s*,\s*\d+)*)\]", keep_allowed_citations, answer)
+    is_abstention = re.search(
+        r"\b(?:not enough (?:relevant )?evidence|insufficient evidence|cannot find|can't find|not mentioned|not present|(?:does not|doesn't|do not|don't) (?:state|mention|provide|include|contain|find))\b",
+        answer,
+        flags=re.IGNORECASE,
+    )
+    if is_abstention and not valid:
+        workflow[2]["status"] = "complete"
+        return {
+            "answer": answer,
+            "status": "insufficient_evidence",
+            "workflow": workflow,
+            "sources": sources,
+        }
     if not answer or not valid:
         workflow[2]["status"] = "not verified"
         return {
