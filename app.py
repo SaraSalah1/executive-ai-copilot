@@ -543,7 +543,6 @@ with st.expander(f"Your documents ({len(files)})", expanded=not bool(files)):
 if has_documents or uploads:
     st.caption("Try asking")
     suggestions = [
-        "Summarize the key findings",
         "What are the main risks?",
         "Compare the main themes",
     ]
