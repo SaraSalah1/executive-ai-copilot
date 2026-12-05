@@ -143,16 +143,17 @@ html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto
 [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stChatInput"] textarea{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stTextInput"] input::placeholder,[data-testid="stTextArea"] textarea::placeholder,[data-testid="stChatInput"] textarea::placeholder{{color:{muted};opacity:1}}
 [data-testid="stBottom"], [data-testid="stBottom"] > div, .stChatFloatingInputContainer{{background:{background}!important}}
-.stChatFloatingInputContainer{{z-index:20!important;padding:1rem max(1rem,calc((100vw - 860px)/2)) 1.25rem!important;background:linear-gradient(180deg,transparent 0%,{background} 24%)!important}}
-[data-testid="stChatInput"], [data-testid="stChatInput"] > div, [data-testid="stChatInput"] [data-baseweb="textarea"], [data-testid="stChatInput"] [data-baseweb="textarea"] > div{{background:{surface}!important;border-color:{widget_border}}}
-[data-testid="stChatInput"] textarea{{background:{input_background}!important;color:{text_color}!important}}
-[data-testid="stChatInput"] textarea:disabled{{background:{subtle}!important;color:{muted}!important;-webkit-text-fill-color:{muted}!important;opacity:1!important}}
+.stChatFloatingInputContainer{{position:fixed!important;bottom:0!important;z-index:40!important;padding:1rem max(1rem,calc((100vw - 860px)/2)) 1.25rem!important;background:linear-gradient(180deg,transparent 0%,{background} 28%)!important}}
+[data-testid="stChatInput"]{{display:flex;align-items:flex-end;gap:.5rem;width:min(100%,820px);margin:0 auto!important;padding:.45rem .55rem .45rem 1rem!important;border:1px solid {widget_border}!important;border-radius:24px!important;background:{surface}!important;box-shadow:0 8px 28px #0f172a18;transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}}
+[data-testid="stChatInput"]:focus-within{{border-color:{accent}!important;box-shadow:0 0 0 3px {accent}2a,0 10px 30px #0f172a1c}}
+[data-testid="stChatInput"] > div,[data-testid="stChatInput"] [data-baseweb="textarea"],[data-testid="stChatInput"] [data-baseweb="textarea"] > div{{background:transparent!important;border:0!important;box-shadow:none!important}}
+[data-testid="stChatInput"] textarea{{min-height:46px!important;max-height:180px!important;padding:.65rem .15rem!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:{text_color}!important;font-family:inherit!important;font-size:.98rem!important;line-height:1.55!important;resize:none!important}}
+[data-testid="stChatInput"] textarea::placeholder{{color:{muted}!important;opacity:1!important}}
+[data-testid="stChatInput"] textarea:disabled{{background:transparent!important;color:{muted}!important;-webkit-text-fill-color:{muted}!important;opacity:1!important}}
 [data-testid="stChatInput"] textarea:disabled::placeholder{{color:{muted}!important;opacity:1!important}}
-[data-testid="stChatInput"] button{{background:#2563eb!important;color:#fff!important;border:0}}
-[data-testid="stChatInput"] button:disabled{{background:{widget_border}!important;color:{text_color}!important;opacity:1!important}}
-[data-testid="stChatInput"] button:hover{{background:#1d4ed8!important;color:#fff!important}}
-[data-testid="stChatInput"]{{width:min(100%,820px);margin:0 auto!important;border-radius:18px!important;box-shadow:0 8px 30px #0f172a12}}
-[data-testid="stChatInput"] [data-baseweb="textarea"]{{border-radius:18px!important}}
+[data-testid="stChatInput"] button{{flex:0 0 42px;width:42px;height:42px;min-width:42px;margin:0 0 .05rem!important;padding:0!important;border-radius:50%!important;background:#2563eb!important;color:#fff!important;border:0!important;box-shadow:0 2px 8px #2563eb40}}
+[data-testid="stChatInput"] button:disabled{{background:{widget_border}!important;color:{text_color}!important;opacity:.8!important;box-shadow:none}}
+[data-testid="stChatInput"] button:hover{{background:#1d4ed8!important;color:#fff!important;transform:translateY(-1px)}}
 [data-testid="stSelectbox"] [data-baseweb="select"]>div,[data-testid="stMultiSelect"] [data-baseweb="select"]>div{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stExpander"],[data-testid="stExpander"] details,[data-testid="stExpander"] summary,[data-testid="stExpander"] [data-testid="stExpanderDetails"]{{background:{surface}!important;border-color:{border}!important;color:{text_color}!important}}
 [data-testid="stExpander"] summary *{{color:{text_color}!important}}
@@ -224,6 +225,10 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
 }}
 @media(max-width:600px){{
   [data-testid="stMainBlockContainer"]{{padding:.8rem .75rem 7rem}}
+  .stChatFloatingInputContainer{{padding:.65rem .75rem calc(.75rem + env(safe-area-inset-bottom))!important}}
+  [data-testid="stChatInput"]{{gap:.35rem;padding:.35rem .4rem .35rem .85rem!important;border-radius:21px!important}}
+  [data-testid="stChatInput"] textarea{{min-height:42px!important;padding:.58rem .1rem!important;font-size:.94rem!important}}
+  [data-testid="stChatInput"] button{{flex-basis:38px;width:38px;height:38px;min-width:38px}}
   .crumb{{margin:.15rem 0 1rem}}
   .hero{{padding:1.15rem;border-radius:14px;margin:.2rem 0 1rem}}
   .hero h1{{font-size:1.45rem;line-height:1.2}}
