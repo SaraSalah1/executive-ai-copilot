@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -20,6 +21,43 @@ def _splitter() -> RecursiveCharacterTextSplitter:
     )
 
 
+def _readable_page_text(path: Path, page: Document) -> str:
+    """Use Arabic-aware OCR when a PDF text layer contains broken Unicode."""
+    text = page.page_content or ""
+    if "\ufffd" not in text:
+        return text
+    try:
+        import pymupdf
+
+        page_number = max(0, int(page.metadata.get("page", 1)) - 1)
+        with pymupdf.open(path) as pdf:
+            pdf_page = pdf[page_number]
+            tessdata = os.getenv("TESSDATA_PREFIX")
+            if not tessdata:
+                tessdata = next(
+                    (
+                        str(candidate)
+                        for candidate in (
+                            Path("/usr/share/tesseract-ocr/5/tessdata"),
+                            Path("/usr/share/tesseract-ocr/4.00/tessdata"),
+                            Path("/usr/share/tessdata"),
+                        )
+                        if (candidate / "ara.traineddata").exists()
+                    ),
+                    None,
+                )
+            ocr_page = pdf_page.get_textpage_ocr(
+                language="eng+ara", dpi=220, full=True, tessdata=tessdata
+            )
+            ocr_text = pdf_page.get_text("text", textpage=ocr_page)
+        if ocr_text.strip() and ocr_text.count("\ufffd") < text.count("\ufffd"):
+            return ocr_text
+    except Exception:
+        # Preserve the original extraction if OCR isn't available on this host.
+        pass
+    return text
+
+
 def load_and_split_pdfs(paths: list[Path]) -> list[Document]:
     """Load and split page-aware text. Intended for small previews and tooling."""
     splitter = _splitter()
@@ -30,7 +68,7 @@ def load_and_split_pdfs(paths: list[Path]) -> list[Document]:
             for page in PyPDFLoader(str(path)).lazy_load():
                 page.metadata["source"] = path.name
                 page.metadata["page"] = int(page.metadata.get("page", 0)) + 1
-                page.page_content = " ".join(page.page_content.split())
+                page.page_content = " ".join(_readable_page_text(path, page).split())
                 if page.page_content:
                     chunks.extend(splitter.split_documents([page]))
         except Exception as exc:
@@ -79,9 +117,12 @@ def ingest_pdfs(
         file_has_chunks = False
         try:
             content_hash = _file_hash(path)
+            index_fingerprint = hashlib.sha256(
+                f"{content_hash}:arabic-ocr-v1".encode("utf-8")
+            ).hexdigest()
             stored = store.get(where={"source": path.name}, limit=1)
             metadata = next(iter(stored.get("metadatas", []) or []), None)
-            if metadata and metadata.get("file_hash") == content_hash:
+            if metadata and metadata.get("file_hash") == index_fingerprint:
                 ready_files += 1
                 if on_progress:
                     on_progress(file_number, len(paths), path.name)
@@ -96,8 +137,8 @@ def ingest_pdfs(
             for page in PyPDFLoader(str(path)).lazy_load():
                 page.metadata["source"] = path.name
                 page.metadata["page"] = int(page.metadata.get("page", 0)) + 1
-                page.metadata["file_hash"] = content_hash
-                page.page_content = " ".join(page.page_content.split())
+                page.metadata["file_hash"] = index_fingerprint
+                page.page_content = " ".join(_readable_page_text(path, page).split())
                 if not page.page_content:
                     continue
                 for chunk in splitter.split_documents([page]):
