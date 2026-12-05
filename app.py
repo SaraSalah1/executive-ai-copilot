@@ -55,7 +55,9 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{{background:{background};color:{text_color}}}
 [data-testid="stAppViewContainer"]{{overflow-x:hidden}}
 [data-testid="stMainBlockContainer"]{{width:100%;max-width:1500px;padding:1.5rem clamp(1rem,3vw,3rem) 3rem;color:{text_color}}}
-[data-testid="stHeader"]{{background:transparent}}[data-testid="stSidebar"]{{background:#101827}}
+[data-testid="stHeader"]{{background:transparent}}
+[data-testid="stToolbarActions"]{{display:none!important}}
+[data-testid="stSidebar"]{{background:#101827}}
 [data-testid="stSidebar"] *{{color:#f1f5f9}}
 [data-testid="stFileUploader"] section{{background:{surface};border:1px solid {widget_border};color:{text_color}}}
 [data-testid="stSidebar"] [data-testid="stFileUploader"] section{{background:#1d2b42;border-color:#34445d}}
