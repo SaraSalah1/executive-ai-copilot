@@ -53,7 +53,8 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stSidebar"] [data-testid="stFileUploader"] section{{background:#1d2b42;border-color:#34445d}}
 [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stChatInput"] textarea{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stTextInput"] input::placeholder,[data-testid="stTextArea"] textarea::placeholder,[data-testid="stChatInput"] textarea::placeholder{{color:{muted};opacity:1}}
-[data-testid="stChatInput"]{{background:{surface};border:1px solid {widget_border};border-radius:14px;padding:.35rem}}
+[data-testid="stBottom"], [data-testid="stBottom"] > div, .stChatFloatingInputContainer{{background:{background}!important}}
+[data-testid="stChatInput"]{{background:{surface};border:1px solid {widget_border};border-radius:14px;padding:.35rem;box-shadow:0 0 0 1px {background}}}
 [data-testid="stChatInput"] [data-baseweb="textarea"], [data-testid="stChatInput"] textarea{{background:{input_background};color:{text_color}}}
 [data-testid="stChatInput"] button{{background:{accent};color:#fff;border:0}}
 [data-testid="stChatInput"] button:hover{{background:#1d4ed8;color:#fff}}
