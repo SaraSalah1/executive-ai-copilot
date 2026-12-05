@@ -150,7 +150,7 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stSidebar"],[data-testid="stExpander"],[data-testid="stChatMessage"],[data-testid="stChatInput"],[data-testid="stFileUploaderDropzone"],[data-testid="stMarkdownContainer"] *,[data-testid="stCaptionContainer"] *,[role="status"],[role="status"] *,[role="alert"],[role="alert"] *,button,input,textarea{{transition:background-color 220ms ease,color 220ms ease,border-color 220ms ease,box-shadow 220ms ease}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{{background:{background};color:{text_color}}}
 html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto;overflow-x:hidden}}
-[data-testid="stMain"]{{height:100vh;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:contain;scroll-behavior:smooth}}
+.stMain,[data-testid="stAppScrollToBottomContainer"]{{height:100vh;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:contain;scroll-behavior:smooth}}
 [data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;min-height:100%;padding:1.5rem clamp(1rem,3vw,3rem) 9rem;color:{text_color}}}
 [data-testid="stHeader"]{{background:transparent}}
 [data-testid="stToolbarActions"]{{display:none!important}}
