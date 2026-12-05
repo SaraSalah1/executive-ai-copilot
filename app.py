@@ -540,13 +540,8 @@ with st.expander(f"Your documents ({len(files)})", expanded=not bool(files)):
             names = "".join(f"<div>{html.escape(file.name)}</div>" for file in files)
             st.markdown(f"<div class='upload-file-list'>{names}</div>", unsafe_allow_html=True)
 
-if has_documents and not has_index:
-    st.info("Your documents need to be prepared before you can ask questions.")
-elif st.session_state.messages:
-    for index, message in enumerate(st.session_state.messages):
-        render_message(message, index)
-
 if has_documents or uploads:
+    st.caption("Try asking")
     suggestions = [
         "Summarize the key findings",
         "What are the main risks?",
@@ -558,6 +553,12 @@ if has_documents or uploads:
             if st.button(prompt, key=f"prompt-{idx}", use_container_width=True):
                 st.session_state.pending_question = prompt
                 st.rerun()
+
+if has_documents and not has_index:
+    st.info("Your documents need to be prepared before you can ask questions.")
+elif st.session_state.messages:
+    for index, message in enumerate(st.session_state.messages):
+        render_message(message, index)
 
 question = st.chat_input("Ask a question about your documents…")
 question = question or st.session_state.pop("pending_question", None)
