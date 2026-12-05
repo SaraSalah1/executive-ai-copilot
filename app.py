@@ -53,6 +53,10 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stSidebar"] [data-testid="stFileUploader"] section{{background:#1d2b42;border-color:#34445d}}
 [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stChatInput"] textarea{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stTextInput"] input::placeholder,[data-testid="stTextArea"] textarea::placeholder,[data-testid="stChatInput"] textarea::placeholder{{color:{muted};opacity:1}}
+[data-testid="stChatInput"]{{background:{surface};border:1px solid {widget_border};border-radius:14px;padding:.35rem}}
+[data-testid="stChatInput"] [data-baseweb="textarea"], [data-testid="stChatInput"] textarea{{background:{input_background};color:{text_color}}}
+[data-testid="stChatInput"] button{{background:{accent};color:#fff;border:0}}
+[data-testid="stChatInput"] button:hover{{background:#1d4ed8;color:#fff}}
 [data-testid="stSelectbox"] [data-baseweb="select"]>div,[data-testid="stMultiSelect"] [data-baseweb="select"]>div{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stExpander"],[data-testid="stAlert"]{{background:{surface};border-color:{border};color:{text_color}}}
 [data-testid="stAlert"] [data-testid="stMarkdownContainer"] p{{color:{text_color}}}
@@ -164,11 +168,13 @@ with st.sidebar:
     if st.button("＋ New chat", type="primary", use_container_width=True):
         st.session_state.messages = []
         st.session_state.latest_result = None
-        st.session_state.nav_target = "AI Copilot"
+        st.session_state.nav_target = "Copilot"
         st.rerun()
-    navigation = ["Overview", "AI Copilot", "Knowledge Base", "Agent Workflow", "Evaluation", "Chat History"]
+    navigation = ["Copilot", "Knowledge Base", "Agent Workflow"]
     if "navigation" not in st.session_state:
-        st.session_state.navigation = "AI Copilot"
+        st.session_state.navigation = "Copilot"
+    elif st.session_state.navigation not in navigation:
+        st.session_state.navigation = "Copilot"
     st.radio("Workspace", navigation, key="navigation", label_visibility="collapsed")
     st.divider()
     st.text_input(
@@ -187,29 +193,18 @@ with st.sidebar:
 page = st.session_state.navigation
 st.markdown(f"<div class='crumb'>Workspace&nbsp; / &nbsp;{page}</div>", unsafe_allow_html=True)
 
-if page == "Overview":
+if page == "Copilot":
     st.markdown("<div class='hero'><div style='color:#93c5fd;font-size:.76rem;font-weight:800;letter-spacing:.12em'>EXECUTIVE KNOWLEDGE WORKSPACE</div><h1>From documents to decisions.</h1><p>Ask questions, compare evidence, receive structured insights and inspect the source behind each claim.</p></div>", unsafe_allow_html=True)
-    cols = st.columns(3)
-    with cols[0]: st.markdown("<div class='tile'><div class='tile-title'>Executives</div><div class='tile-copy'>Concise summaries and evidence-based recommendations.</div></div>", unsafe_allow_html=True)
-    with cols[1]: st.markdown("<div class='tile'><div class='tile-title'>Analysts</div><div class='tile-copy'>Cross-document comparison and granular citations.</div></div>", unsafe_allow_html=True)
-    with cols[2]: st.markdown("<div class='tile'><div class='tile-title'>Reviewers</div><div class='tile-copy'>Original excerpts, page references and review status.</div></div>", unsafe_allow_html=True)
-    st.write("")
-    a, b, c = st.columns(3)
-    with a: st.markdown("<div class='tile-blue'><div class='tile-title'>Answer first</div><div class='tile-copy'>Lead with a concise, structured response.</div></div>", unsafe_allow_html=True)
-    with b: st.markdown("<div class='tile-blue'><div class='tile-title'>Every claim traceable</div><div class='tile-copy'>Document name and page beside each citation.</div></div>", unsafe_allow_html=True)
-    with c: st.markdown("<div class='tile-blue'><div class='tile-title'>Honest about limits</div><div class='tile-copy'>Say when the documents do not contain the answer.</div></div>", unsafe_allow_html=True)
-    st.write("")
     x, y, z = st.columns(3)
     with x: metric_tile("Knowledge base", f"{len(available_pdfs())} PDFs", "Available to this session")
-    with y: metric_tile("Answer engine", "Groq" if has_api_key else "Your key needed", "Model-generated answers" if has_api_key else "Add your Groq key in the sidebar")
-    with z: metric_tile("Vector index", "Chroma", "Local document retrieval")
-    st.caption("AI-assisted insights. Human-led decisions.")
-    if st.button("Ask Copilot →", type="primary"):
-        st.session_state.nav_target = "AI Copilot"
-        st.rerun()
-
-elif page == "AI Copilot":
+    with y: metric_tile("Answer engine", "Groq" if has_api_key else "Your key needed", "Model answers" if has_api_key else "Add your Groq key in the sidebar")
+    with z: metric_tile("Workflow", "LangGraph", "Research · Analysis · Review")
+    st.write("")
     st.markdown("<div class='eyebrow'>AI COPILOT</div><h1 style='margin:0;color:" + text_color + "'>Intelligence for better decisions.</h1><p style='color:" + muted + "'>Search, analyze and verify your business knowledge.</p>", unsafe_allow_html=True)
+    if st.session_state.messages and st.button("Clear conversation", key="clear_conversation"):
+        st.session_state.messages = []
+        st.session_state.latest_result = None
+        st.rerun()
     suggestions = [
         ("Summarize documents", "Get executive insights", "Summarize the key insights across the available documents."),
         ("Compare documents", "Discover key differences", "Compare the main sustainability and impact themes across the available documents."),
@@ -314,7 +309,7 @@ elif page == "Knowledge Base":
                 st.info(source["excerpt"])
                 st.caption("Retrieved for the latest question")
         else:
-            st.info("Ask a question in AI Copilot to see original supporting passages and page references here.")
+            st.info("Ask a question in Copilot to see original supporting passages and page references here.")
 
 elif page == "Agent Workflow":
     st.markdown("<div class='eyebrow'>ORCHESTRATION</div><h1 style='margin:0;color:" + text_color + "'>Research, analyze, review.</h1><p style='color:" + muted + "'>The workflow exposes status and evidence, not internal model reasoning.</p>", unsafe_allow_html=True)
@@ -387,36 +382,20 @@ elif page == "Agent Workflow":
     with limited:
         st.markdown("<div class='tile'><div class='tile-title' style='color:#b45309'>Insufficient evidence</div><div class='tile-copy'>Explain the limit, suggest a narrower question, and never invent an answer.</div></div>", unsafe_allow_html=True)
     st.caption("Additional states: searching, analyzing, reviewing, API unavailable, empty knowledge base, and retry. Only show completion when returned by the workflow.")
-
-elif page == "Evaluation":
-    st.markdown("<div class='eyebrow'>QUALITY & RELIABILITY</div><h1 style='margin:0;color:" + text_color + "'>Evaluation</h1><p style='color:" + muted + "'>Measure retrieval and grounding against a fixed, versioned question set.</p>", unsafe_allow_html=True)
-    st.info("No evaluation results have been recorded yet. The project plan's 90% figure is a proposed target, not a measured result.")
-    measures = [
-        ("Retrieval relevance", "Did retrieved passages contain evidence needed to answer?"),
-        ("Answer correctness", "Did the response match the reference answer?"),
-        ("Grounding", "Was each factual statement supported by source text?"),
-        ("Citation accuracy", "Did document and page references support the claim?"),
-        ("Unsupported questions", "Did the copilot abstain when the answer was absent?"),
-        ("Workflow reliability", "Did ingestion and question answering finish cleanly?"),
-    ]
-    cols = st.columns(3)
-    for i, (title, desc) in enumerate(measures):
-        with cols[i % 3]:
-            st.markdown(f"<div class='tile' style='margin:.35rem 0'><div class='tile-title'>{title}</div><div class='tile-copy'>{desc}</div><div class='status-warn' style='margin-top:.6rem'>Not measured</div></div>", unsafe_allow_html=True)
-    st.caption("Use the fixed document versions and evaluation checklist in docs/evaluation.md before making quality claims.")
-
-elif page == "Chat History":
-    st.markdown("<div class='eyebrow'>SESSION HISTORY</div><h1 style='margin:0;color:" + text_color + "'>Chat history</h1><p style='color:" + muted + "'>Conversations remain in this browser session only.</p>", unsafe_allow_html=True)
-    if st.button("Clear session history"):
-        st.session_state.messages = []
-        st.session_state.latest_result = None
-        st.rerun()
-    if not st.session_state.messages:
-        st.info("No questions in this session yet. Start a conversation from AI Copilot.")
-    else:
-        for message in st.session_state.messages:
-            with st.chat_message(message["role"]):
-                st.markdown(message["content"])
-                if message.get("sources"):
-                    st.caption(f"{len(message['sources'])} supporting source passage(s)")
+    with st.expander("Evaluation guidance"):
+        st.markdown("### Measure answer quality")
+        st.info("No evaluation results have been recorded yet. The project plan's 90% figure is a proposed target, not a measured result.")
+        measures = [
+            ("Retrieval relevance", "Did retrieved passages contain evidence needed to answer?"),
+            ("Answer correctness", "Did the response match the reference answer?"),
+            ("Grounding", "Was each factual statement supported by source text?"),
+            ("Citation accuracy", "Did document and page references support the claim?"),
+            ("Unsupported questions", "Did the copilot abstain when the answer was absent?"),
+            ("Workflow reliability", "Did ingestion and question answering finish cleanly?"),
+        ]
+        cols = st.columns(3)
+        for i, (title, desc) in enumerate(measures):
+            with cols[i % 3]:
+                st.markdown(f"<div class='tile' style='margin:.35rem 0'><div class='tile-title'>{title}</div><div class='tile-copy'>{desc}</div><div class='status-warn' style='margin-top:.6rem'>Not measured</div></div>", unsafe_allow_html=True)
+        st.caption("Use docs/evaluation.md before making quality claims.")
 
