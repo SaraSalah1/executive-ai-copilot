@@ -165,7 +165,6 @@ with st.sidebar:
     has_api_key = bool(st.session_state.get("user_groq_api_key", "").strip())
     st.caption("Your Groq key is ready" if has_api_key else "Add your Groq key to generate answers")
     st.toggle("Dark mode", key="dark_mode")
-    st.markdown("<div style='position:fixed;bottom:1.25rem;color:#cbd5e1;font-size:.78rem'>DEPI / Project workspace</div>", unsafe_allow_html=True)
 
 page = st.session_state.navigation
 st.markdown(f"<div class='crumb'>Workspace&nbsp; / &nbsp;{page}</div>", unsafe_allow_html=True)
