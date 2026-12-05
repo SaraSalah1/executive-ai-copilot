@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: executive-ai-copilot-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
