@@ -260,7 +260,7 @@ if page == "Copilot":
                     )
             except Exception as exc:
                 result = {"answer": f"The copilot could not complete this request ({type(exc).__name__}). Confirm the documents are indexed, then retry.", "status": "error", "sources": [], "workflow": []}
-            status_labels = {"reviewed": ("Reviewed", "ok"), "unverified": ("Needs review", "warn"), "evidence_preview": ("Evidence preview", "warn"), "insufficient_evidence": ("Insufficient evidence", "warn"), "empty_index": ("Index required", "warn"), "error": ("Retry available", "warn")}
+            status_labels = {"reviewed": ("Reviewed", "ok"), "unverified": ("Needs review", "warn"), "evidence_preview": ("Evidence preview", "warn"), "insufficient_evidence": ("Insufficient evidence", "warn"), "empty_index": ("Index required", "warn"), "invalid_api_key": ("Check API key", "warn"), "error": ("Retry available", "warn")}
             label, kind = status_labels.get(result["status"], (result["status"].replace("_", " ").title(), "warn"))
             cls = "status-ok" if kind == "ok" else "status-warn"
             st.markdown(f"<span class='{cls}'>● {label}</span>", unsafe_allow_html=True)
