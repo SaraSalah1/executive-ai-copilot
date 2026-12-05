@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import hashlib
-import os
+import logging
+import subprocess
 import unicodedata
 from collections.abc import Callable
 from pathlib import Path
@@ -11,6 +12,8 @@ from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from .settings import CHUNK_OVERLAP, CHUNK_SIZE
+
+logger = logging.getLogger(__name__)
 
 
 def _splitter() -> RecursiveCharacterTextSplitter:
@@ -28,30 +31,27 @@ def _readable_page_text(path: Path, page: Document) -> str:
     damaged = "\ufffd" in text or any(unicodedata.category(char) == "Co" for char in text)
     if not damaged:
         return text
+    page_number = max(0, int(page.metadata.get("page", 1)) - 1)
     try:
         import pymupdf
 
-        page_number = max(0, int(page.metadata.get("page", 1)) - 1)
         with pymupdf.open(path) as pdf:
             pdf_page = pdf[page_number]
-            tessdata = os.getenv("TESSDATA_PREFIX")
-            if not tessdata:
-                tessdata = next(
-                    (
-                        str(candidate)
-                        for candidate in (
-                            Path("/usr/share/tesseract-ocr/5/tessdata"),
-                            Path("/usr/share/tesseract-ocr/4.00/tessdata"),
-                            Path("/usr/share/tessdata"),
-                        )
-                        if (candidate / "ara.traineddata").exists()
-                    ),
-                    None,
-                )
-            ocr_page = pdf_page.get_textpage_ocr(
-                language="ara+eng", dpi=300, full=True, tessdata=tessdata
-            )
-            ocr_text = unicodedata.normalize("NFKC", pdf_page.get_text("text", textpage=ocr_page))
+            # Run Tesseract on a rendered page. MuPDF's integrated OCR can
+            # retain a broken PDF text layer when `full=True` isn't honored by
+            # the installed Tesseract/MuPDF combination.
+            image = pdf_page.get_pixmap(dpi=300, alpha=False).tobytes("png")
+        completed = subprocess.run(
+            ["tesseract", "stdin", "stdout", "-l", "ara+eng", "--psm", "6"],
+            input=image,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=True,
+            timeout=90,
+        )
+        ocr_text = unicodedata.normalize(
+            "NFKC", completed.stdout.decode("utf-8", errors="replace")
+        )
         native_arabic = sum("\u0600" <= char <= "\u06ff" or "\ufb50" <= char <= "\ufdff" or "\ufe70" <= char <= "\ufeff" for char in text)
         ocr_arabic = sum("\u0600" <= char <= "\u06ff" or "\ufb50" <= char <= "\ufdff" or "\ufe70" <= char <= "\ufeff" for char in ocr_text)
         ocr_has_no_bad_chars = not any(
@@ -60,9 +60,9 @@ def _readable_page_text(path: Path, page: Document) -> str:
         enough_arabic = not native_arabic or ocr_arabic >= max(4, native_arabic // 3)
         if ocr_text.strip() and ocr_has_no_bad_chars and enough_arabic:
             return ocr_text
-    except Exception:
+    except Exception as exc:
         # Preserve the original extraction if OCR isn't available on this host.
-        pass
+        logger.warning("Arabic OCR failed for %s page %s (%s)", path.name, page_number + 1, type(exc).__name__)
     return text
 
 
@@ -126,7 +126,7 @@ def ingest_pdfs(
         try:
             content_hash = _file_hash(path)
             index_fingerprint = hashlib.sha256(
-                f"{content_hash}:arabic-ocr-v2".encode("utf-8")
+                f"{content_hash}:arabic-ocr-v3".encode("utf-8")
             ).hexdigest()
             stored = store.get(where={"source": path.name}, limit=1)
             metadata = next(iter(stored.get("metadatas", []) or []), None)
