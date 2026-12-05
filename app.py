@@ -197,6 +197,7 @@ st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
+html,body{{color-scheme:{'dark' if dark else 'light'}}}
 /* Keep Streamlit's hover-only block toolbar from appearing beside the welcome heading. */
 [data-testid="stElementToolbar"],[data-testid="stHeaderActionElements"]{{display:none!important}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stSidebar"],[data-testid="stExpander"],[data-testid="stChatMessage"],[data-testid="stChatInput"],[data-testid="stFileUploaderDropzone"],[data-testid="stMarkdownContainer"] *,[data-testid="stCaptionContainer"] *,[role="status"],[role="status"] *,[role="alert"],[role="alert"] *,button,input,textarea{{transition:background-color 220ms ease,color 220ms ease,border-color 220ms ease,box-shadow 220ms ease}}
@@ -245,10 +246,11 @@ html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto
 [data-testid="stPopoverBody"],div[data-baseweb="popover"]>div{{background:{surface}!important;border:1px solid {border}!important;color:{text_color}!important}}
 [data-testid="stPopoverBody"] *{{color:{text_color}!important}}
 [data-testid="stPopoverBody"] input,[data-testid="stPopoverBody"] textarea,[data-testid="stPopoverBody"] [data-baseweb="select"]>div{{background:{input_background}!important;color:{text_color}!important;border-color:{widget_border}!important}}
-[data-testid="stPopoverBody"] [data-testid="stDateInput"],[data-testid="stPopoverBody"] [data-testid="stTimeInput"],[data-testid="stPopoverBody"] [data-baseweb="input"]>div,[data-baseweb="calendar"],[data-baseweb="calendar"]>div{{background:{surface}!important;color:{text_color}!important;border-color:{widget_border}!important}}
+[data-testid="stPopoverBody"] [data-testid="stDateInput"],[data-testid="stPopoverBody"] [data-testid="stTimeInput"],[data-testid="stPopoverBody"] [data-baseweb="input"]>div,[data-baseweb="popover"],[data-baseweb="popover"]>div,[data-baseweb="datepicker"],[data-baseweb="calendar"],[data-baseweb="calendar"]>div,[data-baseweb="calendar"] [role="grid"],[data-baseweb="calendar"] [role="row"],[data-baseweb="calendar"] [role="gridcell"]{{background:{surface}!important;color:{text_color}!important;border-color:{widget_border}!important;color-scheme:{'dark' if dark else 'light'}!important}}
 [data-testid="stDateInput"] input,[data-testid="stTimeInput"] input{{background:{input_background}!important;color:{text_color}!important;-webkit-text-fill-color:{text_color}!important;border-color:{widget_border}!important;color-scheme:{'dark' if dark else 'light'}}}
 [data-testid="stDateInput"] input::-webkit-calendar-picker-indicator,[data-testid="stTimeInput"] input::-webkit-calendar-picker-indicator{{filter:{'invert(1)' if dark else 'none'};opacity:.85}}
 [data-baseweb="calendar"] *,[data-baseweb="datepicker"] *,[data-testid="stPopoverBody"] [data-testid="stDateInput"] *{{color:{text_color}!important}}
+[data-baseweb="calendar"] button{{background:transparent!important;color:{text_color}!important}}
 [data-baseweb="calendar"] button:hover,[data-baseweb="calendar"] [aria-selected="true"]{{background:{subtle}!important;color:{text_color}!important}}
 [data-testid="stPopoverBody"] [data-testid="stCaptionContainer"],[data-testid="stPopoverBody"] [data-testid="stCaptionContainer"] *{{color:{muted}!important}}
 [data-testid="stPopoverBody"] button{{background:{surface}!important;color:{text_color}!important;border-color:{widget_border}!important}}
