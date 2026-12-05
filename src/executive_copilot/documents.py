@@ -16,6 +16,10 @@ from .settings import CHUNK_OVERLAP, CHUNK_SIZE
 logger = logging.getLogger(__name__)
 
 
+def _has_damaged_text(text: str) -> bool:
+    return "\ufffd" in text or any(unicodedata.category(char) == "Co" for char in text)
+
+
 def _splitter() -> RecursiveCharacterTextSplitter:
     return RecursiveCharacterTextSplitter(
         chunk_size=CHUNK_SIZE,
@@ -28,8 +32,7 @@ def _splitter() -> RecursiveCharacterTextSplitter:
 def _readable_page_text(path: Path, page: Document) -> str:
     """Normalize PDF text and OCR pages whose Unicode mapping is damaged."""
     text = unicodedata.normalize("NFKC", page.page_content or "")
-    damaged = "\ufffd" in text or any(unicodedata.category(char) == "Co" for char in text)
-    if not damaged:
+    if not _has_damaged_text(text):
         return text
     page_number = max(0, int(page.metadata.get("page", 1)) - 1)
     try:
@@ -76,7 +79,10 @@ def load_and_split_pdfs(paths: list[Path]) -> list[Document]:
             for page in PyPDFLoader(str(path)).lazy_load():
                 page.metadata["source"] = path.name
                 page.metadata["page"] = int(page.metadata.get("page", 0)) + 1
-                page.page_content = " ".join(_readable_page_text(path, page).split())
+                readable_text = _readable_page_text(path, page)
+                if _has_damaged_text(readable_text):
+                    continue
+                page.page_content = " ".join(readable_text.split())
                 if page.page_content:
                     chunks.extend(splitter.split_documents([page]))
         except Exception as exc:
@@ -126,7 +132,7 @@ def ingest_pdfs(
         try:
             content_hash = _file_hash(path)
             index_fingerprint = hashlib.sha256(
-                f"{content_hash}:arabic-ocr-v3".encode("utf-8")
+                f"{content_hash}:arabic-ocr-v4".encode("utf-8")
             ).hexdigest()
             stored = store.get(where={"source": path.name}, limit=1)
             metadata = next(iter(stored.get("metadatas", []) or []), None)
@@ -146,7 +152,12 @@ def ingest_pdfs(
                 page.metadata["source"] = path.name
                 page.metadata["page"] = int(page.metadata.get("page", 0)) + 1
                 page.metadata["file_hash"] = index_fingerprint
-                page.page_content = " ".join(_readable_page_text(path, page).split())
+                readable_text = _readable_page_text(path, page)
+                if _has_damaged_text(readable_text):
+                    failures.append(f"{path.name}: unreadable text on page {page.metadata['page']} was skipped")
+                    logger.warning("Skipping damaged text in %s page %s", path.name, page.metadata["page"])
+                    continue
+                page.page_content = " ".join(readable_text.split())
                 if not page.page_content:
                     continue
                 for chunk in splitter.split_documents([page]):
