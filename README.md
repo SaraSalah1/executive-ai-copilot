@@ -4,15 +4,15 @@
 
 **Live demo:** [Executive AI Copilot](https://executive-ai-copilot-demo.streamlit.app/)
 
-A responsive Streamlit app for asking questions about approved PDF reports. It retrieves page-aware passages, runs a Research → Analysis → Review workflow with LangGraph, and shows citations so users can inspect the evidence.
+A responsive, chat-style workspace for asking questions about PDF reports and checking cited page sources. LangGraph coordinates the research, analysis, and review behind each answer.
 
 ## Features
 
 - PDF upload, indexing, retrieval, and source excerpts with page numbers.
-- LangGraph Research, Analysis, and Review stages with visible progress.
+- Evidence-grounded answers coordinated by a LangGraph workflow.
 - Groq answers using a deployment-managed key in the hosted demo; local developers configure their own key in `.env`.
 - Citation review that flags answers when citations cannot be verified.
-- Three focused workspace pages: Copilot (overview, chat, and session history), Knowledge Base, and Agent Workflow (with evaluation guidance).
+- One focused workspace: manage PDFs, ask questions, and review cited answers without switching pages.
 - Local Chroma index using an offline hashing embedding by default.
 
 ## Run it locally
@@ -39,7 +39,7 @@ You need Python 3.11 or newer and your own Groq API key. Your key is not include
    ```
 
 5. Open the local address printed by Streamlit, usually `http://localhost:8501`.
-6. Open **Knowledge Base**, upload one or more text-based PDFs, and click **Index / refresh knowledge base**. Then ask a question in **Copilot** or **Agent Workflow**.
+6. Expand **Your documents**, upload one or more text-based PDFs, and click **Save documents**. Ask your question in the same workspace, then open the citations under the answer.
 
 The provided repository intentionally excludes the PDFs, generated index, and API keys. Each person supplies their own documents and their own API key. No one else’s `.env` or key is needed to run the app.
 
@@ -57,7 +57,7 @@ The app is deployed on Streamlit Community Cloud. To enable hosted answers, conf
 
 ## Project scope
 
-This MVP provides document retrieval and evidence-grounded answers for human decision-makers. It does not execute transactions or make decisions. Conversation history is displayed and cleared from the Copilot page and is limited to the active browser session; persistent accounts and cross-device history are not part of this MVP yet.
+This MVP provides document retrieval and evidence-grounded answers for human decision-makers. It does not execute transactions or make decisions. Recent chats are kept only in the active app session; they do not persist across reloads or devices. Account sign-in and cross-device history are not part of this MVP yet.
 
 See [docs/ui-design.md](docs/ui-design.md) for the screen mapping and [docs/evaluation.md](docs/evaluation.md) for evaluation guidance.
 
