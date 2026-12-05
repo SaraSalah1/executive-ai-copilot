@@ -378,5 +378,4 @@ if question:
     save_current_conversation()
     st.rerun()
 
-st.caption("AI can make mistakes. Questions and relevant passages are processed by AI; avoid sensitive files.")
 
