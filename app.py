@@ -558,11 +558,19 @@ elif st.session_state.messages:
     for index, message in enumerate(st.session_state.messages):
         render_message(message, index)
 
-question = st.chat_input("Ask a question about your documents…", disabled=not (has_documents and has_index))
+question = st.chat_input("Ask a question about your documents…")
 question = question or st.session_state.pop("pending_question", None)
 if question:
     st.session_state.messages.append({"role": "user", "content": question})
     save_current_conversation()
+    if not has_documents or not has_index:
+        if not has_documents:
+            guidance = "Add a PDF in Your documents and prepare it before asking me to summarize findings."
+        else:
+            guidance = "Your PDF is uploaded but not ready to search yet. Choose Prepare documents, then ask again."
+        st.session_state.messages.append({"role": "assistant", "content": guidance, "sources": []})
+        save_current_conversation()
+        st.rerun()
     with st.container(key=f"chat-user-{message_direction(question)}-pending"):
         st.markdown(question)
     try:
