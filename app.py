@@ -54,10 +54,10 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stChatInput"] textarea{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stTextInput"] input::placeholder,[data-testid="stTextArea"] textarea::placeholder,[data-testid="stChatInput"] textarea::placeholder{{color:{muted};opacity:1}}
 [data-testid="stBottom"], [data-testid="stBottom"] > div, .stChatFloatingInputContainer{{background:{background}!important}}
-[data-testid="stChatInput"]{{background:{surface};border:1px solid {widget_border};border-radius:14px;padding:.35rem;box-shadow:0 0 0 1px {background}}}
-[data-testid="stChatInput"] [data-baseweb="textarea"], [data-testid="stChatInput"] textarea{{background:{input_background};color:{text_color}}}
-[data-testid="stChatInput"] button{{background:{accent};color:#fff;border:0}}
-[data-testid="stChatInput"] button:hover{{background:#1d4ed8;color:#fff}}
+[data-testid="stChatInput"], [data-testid="stChatInput"] > div, [data-testid="stChatInput"] [data-baseweb="textarea"], [data-testid="stChatInput"] [data-baseweb="textarea"] > div{{background:{surface}!important;border-color:{widget_border}}}
+[data-testid="stChatInput"] textarea{{background:{input_background}!important;color:{text_color}!important}}
+[data-testid="stChatInput"] button{{background:#2563eb!important;color:#fff!important;border:0}}
+[data-testid="stChatInput"] button:hover{{background:#1d4ed8!important;color:#fff!important}}
 [data-testid="stSelectbox"] [data-baseweb="select"]>div,[data-testid="stMultiSelect"] [data-baseweb="select"]>div{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stExpander"],[data-testid="stAlert"]{{background:{surface};border-color:{border};color:{text_color}}}
 [data-testid="stAlert"] [data-testid="stMarkdownContainer"] p{{color:{text_color}}}
