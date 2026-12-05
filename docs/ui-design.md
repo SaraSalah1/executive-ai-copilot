@@ -8,6 +8,8 @@ The Streamlit workspace follows the supplied Executive AI Copilot UI/UX concept.
 - **Knowledge Base:** PDF upload and indexing controls, available-document list, and a source viewer for retrieved evidence.
 - **Agent Workflow:** Research, Analysis, and Review stages, supported-answer and insufficient-evidence states, and expandable evaluation guidance.
 
+The public demo does not ask visitors for an API key. Hosted answer generation reads a project-managed key from Streamlit Secrets; local developers use `.env`. The interface discloses that questions and retrieved passages are sent to Groq.
+
 ## Visual tokens
 
 - Deep navy `#101827`
