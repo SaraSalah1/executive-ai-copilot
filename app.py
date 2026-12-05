@@ -542,7 +542,20 @@ with st.expander(f"Your documents ({len(files)})", expanded=not bool(files)):
 
 if has_documents and not has_index:
     st.info("Your documents need to be prepared before you can ask questions.")
-elif has_documents and not st.session_state.messages:
+elif st.session_state.messages:
+    for index, message in enumerate(st.session_state.messages):
+        render_message(message, index)
+
+last_assistant_message = next(
+    (message for message in reversed(st.session_state.messages) if message.get("role") == "assistant"),
+    {},
+)
+last_assistant_text = last_assistant_message.get("content", "").casefold()
+is_setup_guidance = bool(last_assistant_message.get("setup_prompt")) or any(
+    phrase in last_assistant_text
+    for phrase in ("add a pdf in your documents", "not ready to search yet", "your pdfs are not ready to search yet")
+)
+if has_documents and has_index and (not st.session_state.messages or is_setup_guidance):
     suggestions = [
         "Summarize the key findings",
         "What are the main risks?",
@@ -554,9 +567,6 @@ elif has_documents and not st.session_state.messages:
             if st.button(prompt, key=f"prompt-{idx}", use_container_width=True):
                 st.session_state.pending_question = prompt
                 st.rerun()
-elif st.session_state.messages:
-    for index, message in enumerate(st.session_state.messages):
-        render_message(message, index)
 
 question = st.chat_input("Ask a question about your documents…")
 question = question or st.session_state.pop("pending_question", None)
@@ -568,7 +578,7 @@ if question:
             guidance = "Add a PDF in Your documents and prepare it before asking me to summarize findings."
         else:
             guidance = "Your PDF is uploaded but not ready to search yet. Choose Prepare documents, then ask again."
-        st.session_state.messages.append({"role": "assistant", "content": guidance, "sources": []})
+        st.session_state.messages.append({"role": "assistant", "content": guidance, "sources": [], "setup_prompt": True})
         save_current_conversation()
         st.rerun()
     with st.container(key=f"chat-user-{message_direction(question)}-pending"):
