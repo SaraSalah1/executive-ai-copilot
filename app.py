@@ -205,7 +205,13 @@ if page == "Copilot":
     st.markdown("<div class='hero'><div style='color:#93c5fd;font-size:.76rem;font-weight:800;letter-spacing:.12em'>EXECUTIVE KNOWLEDGE WORKSPACE</div><h1>From documents to decisions.</h1><p>Ask questions, compare evidence, receive structured insights and inspect the source behind each claim.</p></div>", unsafe_allow_html=True)
     x, y, z = st.columns(3)
     chunk_count = indexed_chunk_count()
-    index_detail = f"{chunk_count} searchable passages" if chunk_count else "Open Knowledge Base and click Index / refresh"
+    index_detail = (
+        f"{chunk_count} searchable passages"
+        if chunk_count
+        else "PDFs need indexing in Knowledge Base"
+        if available_pdfs()
+        else "Upload PDFs in Knowledge Base to begin"
+    )
     with x: metric_tile("Knowledge base", f"{len(available_pdfs())} PDFs", index_detail)
     with y: metric_tile("Answer engine", "Groq" if has_api_key else "Your key needed", "Model answers" if has_api_key else "Add your Groq key in the sidebar")
     with z: metric_tile("Workflow", "LangGraph", "Research · Analysis · Review")
