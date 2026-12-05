@@ -114,6 +114,18 @@ def message_direction(text: str) -> str:
     ) else "ltr"
 
 
+def clean_pdf_display_text(text: str) -> str:
+    """Remove replacement/private-use glyphs from older saved PDF passages."""
+    return "".join(
+        " " if char == "\ufffd" else "" if (
+            0xE000 <= ord(char) <= 0xF8FF
+            or 0xF0000 <= ord(char) <= 0xFFFFD
+            or 0x100000 <= ord(char) <= 0x10FFFD
+        ) else char
+        for char in text
+    )
+
+
 def workflow_markup(workflow: list[dict[str, str]]) -> str:
     if not workflow:
         return ""
@@ -142,26 +154,16 @@ def render_workflow(workflow: list[dict[str, str]], placeholder=None) -> None:
 
 def render_message(message: dict, index: str | int) -> None:
     role = message["role"]
-    sources = message.get("sources", [])
-    stale_source_text = role == "assistant" and any(
-        "\ufffd" in str(source.get("excerpt", ""))
-        or any(0xE000 <= ord(char) <= 0xF8FF for char in str(source.get("excerpt", "")))
-        for source in sources
-    )
-    if stale_source_text:
-        with st.container(key=f"chat-stale-{index}"):
-            st.info("This saved answer contains text from an older, damaged PDF index. Re-upload the PDF under **Your documents**, choose **Add and prepare**, then ask again in a new chat.")
-        return
     direction = message_direction(message["content"])
     with st.container(key=f"chat-{role}-{direction}-{index}"):
-        st.markdown(message["content"])
+        st.markdown(clean_pdf_display_text(message["content"]))
         if role == "assistant":
             render_workflow(message.get("workflow", []))
         if role == "assistant" and message.get("sources"):
             with st.expander(f"Sources · {len(message['sources'])}"):
                 for source in message["sources"]:
                     st.markdown(f"**[{source['id']}] {source['source']} · page {source['page']}**")
-                    render_source_excerpt(source["excerpt"])
+                    render_source_excerpt(clean_pdf_display_text(source["excerpt"]))
 
 
 def render_source_excerpt(excerpt: str) -> None:
@@ -503,7 +505,7 @@ with st.sidebar:
                             if st.button("Delete chat", key=f"delete-chat-{chat_id}", use_container_width=True):
                                 remove_conversations({chat_id})
                                 st.rerun()
-        with st.popover("Manage history", key="manage-chat-history", use_container_width=True):
+        with st.expander("Manage history", expanded=False):
             st.markdown("**Delete by date**")
             dated_chats = [(item, chat_timestamp(item).date()) for item in st.session_state.conversations]
             earliest = min((day for _, day in dated_chats), default=date.today())
@@ -681,7 +683,7 @@ if question:
             with st.expander(f"Sources · {len(result['sources'])}"):
                 for source in result["sources"]:
                     st.markdown(f"**[{source['id']}] {source['source']} · page {source['page']}**")
-                    render_source_excerpt(source["excerpt"])
+                    render_source_excerpt(clean_pdf_display_text(source["excerpt"]))
     st.session_state.messages.append({"role": "assistant", "content": result["answer"], "sources": result.get("sources", []), "workflow": result.get("workflow", [])})
     st.session_state.latest_result = result
     save_current_conversation()
