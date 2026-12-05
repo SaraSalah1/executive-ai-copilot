@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import hashlib
 import html
+import json
 from datetime import date, datetime
 from pathlib import Path
 from uuid import uuid4
 
 import streamlit as st
+from streamlit_local_storage import LocalStorage
 from pypdf import PdfReader
 
 from src.executive_copilot.documents import ingest_pdfs
@@ -44,6 +46,21 @@ if "upload_notice" not in st.session_state:
     st.session_state.upload_notice = None
 
 
+def persist_conversation_history() -> None:
+    try:
+        payload = {
+            "conversations": st.session_state.conversations,
+            "active_id": st.session_state.conversation_id,
+        }
+        browser_storage.setItem(
+            "executive_ai_copilot_history_v1",
+            json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+            key="persist-chat-history",
+        )
+    except Exception:
+        st.session_state.history_persist_error = True
+
+
 def save_current_conversation() -> None:
     messages = st.session_state.messages
     if not messages:
@@ -62,6 +79,7 @@ def save_current_conversation() -> None:
         "latest_result": st.session_state.latest_result,
     })
     st.session_state.conversations = conversations
+    persist_conversation_history()
 
 
 def chat_timestamp(conversation: dict) -> datetime:
@@ -83,6 +101,7 @@ def remove_conversations(conversation_ids: set[str]) -> None:
         st.session_state.conversation_id = uuid4().hex
         st.session_state.messages = []
         st.session_state.latest_result = None
+    persist_conversation_history()
 
 
 def message_direction(text: str) -> str:
@@ -110,6 +129,10 @@ background = "#101827" if dark else "#f7f9fc"
 surface = "#1e293b" if dark else "#ffffff"
 text_color = "#f4f7fc" if dark else "#172033"
 muted = "#c4cedd" if dark else "#52627a"
+sidebar_background = "#0f172a" if dark else "#f7f9fc"
+sidebar_text = "#f1f5f9" if dark else "#172033"
+sidebar_muted = "#94a3b8" if dark else "#64748b"
+sidebar_border = "#334155" if dark else "#d8e0eb"
 border = "#46566c" if dark else "#d8e0eb"
 subtle = "#26364c" if dark else "#edf4ff"
 accent = "#93c5fd" if dark else "#2563eb"
@@ -131,8 +154,10 @@ html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto
 [data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;min-height:100%;padding:1.5rem clamp(1rem,3vw,3rem) 9rem;color:{text_color}}}
 [data-testid="stHeader"]{{background:transparent}}
 [data-testid="stToolbarActions"]{{display:none!important}}
-[data-testid="stSidebar"]{{background:#0f172a}}
-[data-testid="stSidebar"] *{{color:#f1f5f9}}
+.st-key-history-storage-bridge{{position:absolute!important;width:0!important;height:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}}
+.st-key-history-storage-bridge iframe{{width:0!important;height:0!important;border:0!important}}
+[data-testid="stSidebar"]{{background:{sidebar_background}}}
+[data-testid="stSidebar"] *{{color:{sidebar_text}}}
 [data-testid="stFileUploaderDropzone"]{{background:{surface}!important;border:1.5px dashed {widget_border}!important;border-radius:16px!important;padding:1.1rem!important;transition:border-color .15s ease,background .15s ease}}
 [data-testid="stFileUploaderDropzone"] *{{color:{muted}!important;opacity:1!important}}
 [data-testid="stFileUploaderDropzone"]:hover{{border-color:{accent}!important;background:{subtle}!important}}
@@ -142,16 +167,17 @@ html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto
 [data-testid="stFileUploader"] small,[data-testid="stFileUploader"] p{{color:{muted}!important}}
 [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stChatInput"] textarea{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stTextInput"] input::placeholder,[data-testid="stTextArea"] textarea::placeholder,[data-testid="stChatInput"] textarea::placeholder{{color:{muted};opacity:1}}
-[data-testid="stBottom"], [data-testid="stBottom"] > div, .stChatFloatingInputContainer{{background:{background}!important}}
-.stChatFloatingInputContainer{{position:fixed!important;bottom:0!important;z-index:40!important;padding:1rem max(1rem,calc((100vw - 860px)/2)) 1.25rem!important;background:linear-gradient(180deg,transparent 0%,{background} 28%)!important}}
-[data-testid="stChatInput"]{{display:flex;align-items:flex-end;gap:.5rem;width:min(100%,820px);margin:0 auto!important;padding:.45rem .55rem .45rem 1rem!important;border:1px solid {widget_border}!important;border-radius:24px!important;background:{surface}!important;box-shadow:0 8px 28px #0f172a18;transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}}
+[data-testid="stBottom"]{{position:fixed!important;bottom:0!important;z-index:120!important;width:100%;pointer-events:none;background:transparent!important}}
+[data-testid="stBottom"] [data-testid="stBottomBlockContainer"]{{pointer-events:none}}
+.stChatFloatingInputContainer{{position:relative!important;inset:auto!important;width:100%;z-index:121!important;pointer-events:auto;padding:.7rem max(1rem,calc((100vw - 820px)/2)) 1rem!important;background:linear-gradient(180deg,transparent 0%,{background} 28%)!important}}
+[data-testid="stChatInput"]{{display:flex;align-items:center;gap:.4rem;width:min(100%,700px);margin:0 auto!important;padding:.32rem .45rem .32rem .9rem!important;border:1px solid {widget_border}!important;border-radius:22px!important;background:{surface}!important;box-shadow:0 8px 28px #0f172a22;transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}}
 [data-testid="stChatInput"]:focus-within{{border-color:{accent}!important;box-shadow:0 0 0 3px {accent}2a,0 10px 30px #0f172a1c}}
 [data-testid="stChatInput"] > div,[data-testid="stChatInput"] [data-baseweb="textarea"],[data-testid="stChatInput"] [data-baseweb="textarea"] > div{{background:transparent!important;border:0!important;box-shadow:none!important}}
-[data-testid="stChatInput"] textarea{{min-height:46px!important;max-height:180px!important;padding:.65rem .15rem!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:{text_color}!important;font-family:inherit!important;font-size:.98rem!important;line-height:1.55!important;resize:none!important}}
+[data-testid="stChatInput"] textarea{{min-height:40px!important;max-height:160px!important;padding:.55rem .1rem!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:{text_color}!important;font-family:inherit!important;font-size:.96rem!important;line-height:1.45!important;resize:none!important;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start}}
 [data-testid="stChatInput"] textarea::placeholder{{color:{muted}!important;opacity:1!important}}
 [data-testid="stChatInput"] textarea:disabled{{background:transparent!important;color:{muted}!important;-webkit-text-fill-color:{muted}!important;opacity:1!important}}
 [data-testid="stChatInput"] textarea:disabled::placeholder{{color:{muted}!important;opacity:1!important}}
-[data-testid="stChatInput"] button{{flex:0 0 42px;width:42px;height:42px;min-width:42px;margin:0 0 .05rem!important;padding:0!important;border-radius:50%!important;background:#2563eb!important;color:#fff!important;border:0!important;box-shadow:0 2px 8px #2563eb40}}
+[data-testid="stChatInput"] button{{flex:0 0 38px;width:38px;height:38px;min-width:38px;margin:0 0 .05rem!important;padding:0!important;border-radius:50%!important;background:#2563eb!important;color:#fff!important;border:0!important;box-shadow:0 2px 8px #2563eb40}}
 [data-testid="stChatInput"] button:disabled{{background:{widget_border}!important;color:{text_color}!important;opacity:.8!important;box-shadow:none}}
 [data-testid="stChatInput"] button:hover{{background:#1d4ed8!important;color:#fff!important;transform:translateY(-1px)}}
 [data-testid="stSelectbox"] [data-baseweb="select"]>div,[data-testid="stMultiSelect"] [data-baseweb="select"]>div{{background:{input_background};color:{text_color};border-color:{widget_border}}}
@@ -174,15 +200,19 @@ a{{color:{accent}}}
 .brand-type{{display:flex;flex-direction:column;gap:.28rem;white-space:nowrap}}
 .brand-type strong{{font-size:.91rem;font-weight:800;letter-spacing:.115em;color:#f8fafc}}
 .brand-type span{{font-size:.69rem;font-weight:700;letter-spacing:.2em;color:#93c5fd}}
-.history-heading{{font-size:.76rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#aab8cb;margin:1.25rem .45rem .55rem}}
-[data-testid="stSidebar"] [class*="st-key-open-chat-"] button{{display:flex;justify-content:flex-start;text-align:left;background:transparent!important;border:0!important;padding:.42rem .5rem!important;min-height:2.2rem;color:#e2e8f0!important;font-weight:500;box-shadow:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+[data-testid="stSidebar"] .brand-type strong{{color:{sidebar_text}}}
+.history-heading{{font-size:.72rem;font-weight:700;letter-spacing:.035em;color:{sidebar_muted};margin:1.15rem .45rem .45rem}}
+.history-group{{font-size:.74rem;font-weight:600;color:{sidebar_muted};margin:1rem .55rem .25rem}}
+[data-testid="stSidebar"] [class*="st-key-open-chat-"] button{{display:flex;justify-content:flex-start;text-align:left;background:transparent!important;border:0!important;padding:.38rem .55rem!important;min-height:2rem;color:{sidebar_text}!important;font-size:.87rem;font-weight:500;box-shadow:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 [data-testid="stSidebar"] [class*="st-key-open-chat-"] button p{{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-[data-testid="stSidebar"] [class*="st-key-open-chat-"] button:hover{{background:#1e293b!important;color:#fff!important}}
-[data-testid="stSidebar"] [class*="st-key-pin-chat-"] button,[data-testid="stSidebar"] [class*="st-key-options-chat-"] button{{background:transparent!important;border:0!important;box-shadow:none!important;color:#94a3b8!important;padding:.3rem!important;min-height:2.2rem}}
-[data-testid="stSidebar"] [class*="st-key-pin-chat-"] button:hover,[data-testid="stSidebar"] [class*="st-key-options-chat-"] button:hover{{background:#1e293b!important;color:#fff!important}}
+[data-testid="stSidebar"] [class*="st-key-open-chat-"] button:hover,[data-testid="stSidebar"] [class*="st-key-open-chat-active-"] button{{background:transparent!important;color:{accent}!important;font-weight:650}}
+[data-testid="stSidebar"] [class*="st-key-pin-chat-"] button,[data-testid="stSidebar"] [class*="st-key-options-chat-"] button{{background:transparent!important;border:0!important;box-shadow:none!important;color:{sidebar_muted}!important;padding:.25rem!important;min-height:2rem}}
+[data-testid="stSidebar"] [class*="st-key-pin-chat-"] button:hover,[data-testid="stSidebar"] [class*="st-key-options-chat-"] button:hover{{background:transparent!important;color:{accent}!important}}
+[data-testid="stSidebar"] [class*="st-key-history-row-"] [class*="st-key-pin-chat-"],[data-testid="stSidebar"] [class*="st-key-history-row-"] [class*="st-key-options-chat-"]{{opacity:0;transition:opacity .15s ease}}
+[data-testid="stSidebar"] [class*="st-key-history-row-"]:hover [class*="st-key-pin-chat-"],[data-testid="stSidebar"] [class*="st-key-history-row-"]:hover [class*="st-key-options-chat-"],[data-testid="stSidebar"] [class*="st-key-history-row-"]:focus-within [class*="st-key-pin-chat-"],[data-testid="stSidebar"] [class*="st-key-history-row-"]:focus-within [class*="st-key-options-chat-"],[data-testid="stSidebar"] [class*="st-key-pin-chat-pinned-"]{{opacity:1}}
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"]{{padding-left:.55rem;font-size:.72rem}}
 [data-testid="stSidebar"] [data-testid="stPopover"]{{width:100%}}
-[data-testid="stSidebar"] [data-testid="stPopover"]>button{{width:100%;justify-content:flex-start;background:transparent!important;border-color:#334155!important;color:#cbd5e1!important}}
+[data-testid="stSidebar"] [data-testid="stPopover"]>button{{width:100%;justify-content:flex-start;background:transparent!important;border-color:{sidebar_border}!important;color:{sidebar_text}!important}}
 .history-divider{{height:1px;background:#263447;margin:.35rem .4rem .5rem}}
 .crumb{{font-size:.83rem;color:{muted};margin:.25rem 0 1.4rem}}
 .welcome{{max-width:720px;margin:12vh auto 2rem;text-align:center;position:relative}}
@@ -246,6 +276,30 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
 }}
 @media(prefers-reduced-motion:reduce){{*,*::before,*::after{{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}}}
 </style>""", unsafe_allow_html=True)
+
+with st.container(key="history-storage-bridge"):
+    browser_storage = LocalStorage(key="executive-ai-copilot-storage-init")
+
+stored_history = browser_storage.getItem("executive_ai_copilot_history_v1")
+if not st.session_state.get("history_restored"):
+    try:
+        restored = json.loads(stored_history) if isinstance(stored_history, str) and stored_history else {}
+        if isinstance(restored, dict) and isinstance(restored.get("conversations"), list):
+            st.session_state.conversations = restored["conversations"]
+            active_id = restored.get("active_id")
+            active_chat = next((chat for chat in st.session_state.conversations if chat.get("id") == active_id), None)
+            if active_chat is None and st.session_state.conversations:
+                active_chat = max(
+                    st.session_state.conversations,
+                    key=lambda chat: chat.get("updated_at", chat.get("created_at", "")),
+                )
+            if active_chat:
+                st.session_state.conversation_id = active_chat["id"]
+                st.session_state.messages = list(active_chat.get("messages", []))
+                st.session_state.latest_result = active_chat.get("latest_result")
+    except (TypeError, ValueError):
+        pass
+    st.session_state.history_restored = True
 
 
 def local_pdfs() -> list[Path]:
@@ -316,41 +370,62 @@ with st.sidebar:
             key=lambda item: (bool(item.get("pinned", False)), item.get("updated_at", item.get("created_at", ""))),
             reverse=True,
         )
+        today = datetime.now().astimezone().date()
+        history_groups: dict[str, list[dict]] = {name: [] for name in ("Pinned", "Today", "Yesterday", "Previous 7 days", "Older")}
         for conversation in ordered_chats:
-            chat_id = conversation["id"]
-            title = conversation.get("title") or "New chat"
-            row = st.columns([7, 1, 1], gap="small", vertical_alignment="center")
-            with row[0]:
-                if st.button(title, key=f"open-chat-{chat_id}", type="tertiary", use_container_width=True):
-                    save_current_conversation()
-                    selected = next((item for item in st.session_state.conversations if item["id"] == chat_id), conversation)
-                    st.session_state.conversation_id = selected["id"]
-                    st.session_state.messages = list(selected["messages"])
-                    st.session_state.latest_result = selected.get("latest_result")
-                    st.rerun()
-                shown_date = chat_timestamp(conversation).strftime("%b %d, %Y · %I:%M %p")
-            with row[1]:
-                pin_label = "📌" if conversation.get("pinned") else "☆"
-                if st.button(pin_label, key=f"pin-chat-{chat_id}", type="tertiary", help="Unpin chat" if conversation.get("pinned") else "Pin chat"):
-                    for item in st.session_state.conversations:
-                        if item["id"] == chat_id:
-                            item["pinned"] = not bool(item.get("pinned", False))
-                    st.rerun()
-            with row[2]:
-                with st.popover("⋯", key=f"options-chat-{chat_id}", help="Chat options", type="tertiary", use_container_width=True):
-                    st.caption(f"Created {shown_date}")
-                    new_title = st.text_input("Rename chat", value=title, key=f"rename-value-{chat_id}", max_chars=80)
-                    if st.button("Save name", key=f"save-rename-{chat_id}", use_container_width=True):
-                        clean_title = new_title.strip()
-                        if clean_title:
+            if conversation.get("pinned"):
+                group_name = "Pinned"
+            else:
+                age_days = max(0, (today - chat_timestamp(conversation).date()).days)
+                group_name = "Today" if age_days == 0 else "Yesterday" if age_days == 1 else "Previous 7 days" if age_days <= 7 else "Older"
+            history_groups[group_name].append(conversation)
+
+        for group_name, group_chats in history_groups.items():
+            if not group_chats:
+                continue
+            st.markdown(f"<div class='history-group'>{group_name}</div>", unsafe_allow_html=True)
+            for conversation in group_chats:
+                chat_id = conversation["id"]
+                title = conversation.get("title") or "New chat"
+                is_active = chat_id == st.session_state.conversation_id
+                with st.container(key=f"history-row-{chat_id}"):
+                    row = st.columns([8, 1, 1], gap="small", vertical_alignment="center")
+                    with row[0]:
+                        open_key = f"open-chat-active-{chat_id}" if is_active else f"open-chat-{chat_id}"
+                        if st.button(title, key=open_key, type="tertiary", use_container_width=True):
+                            save_current_conversation()
+                            selected = next((item for item in st.session_state.conversations if item["id"] == chat_id), conversation)
+                            st.session_state.conversation_id = selected["id"]
+                            st.session_state.messages = list(selected["messages"])
+                            st.session_state.latest_result = selected.get("latest_result")
+                            persist_conversation_history()
+                            st.rerun()
+                    with row[1]:
+                        pinned_key = f"pin-chat-pinned-{chat_id}" if conversation.get("pinned") else f"pin-chat-{chat_id}"
+                        pin_label = "📌" if conversation.get("pinned") else "☆"
+                        if st.button(pin_label, key=pinned_key, type="tertiary", help="Unpin chat" if conversation.get("pinned") else "Pin chat"):
                             for item in st.session_state.conversations:
                                 if item["id"] == chat_id:
-                                    item["title"] = clean_title
+                                    item["pinned"] = not bool(item.get("pinned", False))
+                            persist_conversation_history()
                             st.rerun()
-                    st.divider()
-                    if st.button("Delete chat", key=f"delete-chat-{chat_id}", use_container_width=True):
-                        remove_conversations({chat_id})
-                        st.rerun()
+                    with row[2]:
+                        with st.popover("⋯", key=f"options-chat-{chat_id}", help="Chat options", type="tertiary", use_container_width=True):
+                            shown_date = chat_timestamp(conversation).strftime("%b %d, %Y · %I:%M %p")
+                            st.caption(f"Created {shown_date}")
+                            new_title = st.text_input("Rename chat", value=title, key=f"rename-value-{chat_id}", max_chars=80)
+                            if st.button("Save name", key=f"save-rename-{chat_id}", use_container_width=True):
+                                clean_title = new_title.strip()
+                                if clean_title:
+                                    for item in st.session_state.conversations:
+                                        if item["id"] == chat_id:
+                                            item["title"] = clean_title
+                                    persist_conversation_history()
+                                    st.rerun()
+                            st.divider()
+                            if st.button("Delete chat", key=f"delete-chat-{chat_id}", use_container_width=True):
+                                remove_conversations({chat_id})
+                                st.rerun()
         with st.popover("Manage history", key="manage-chat-history", use_container_width=True):
             st.markdown("**Delete by date**")
             dated_chats = [(item, chat_timestamp(item).date()) for item in st.session_state.conversations]
