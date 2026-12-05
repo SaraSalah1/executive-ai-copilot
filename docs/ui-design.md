@@ -1,14 +1,14 @@
 # UI design implementation
 
-The Streamlit workspace follows the supplied Executive AI Copilot UI/UX concept.
+The app uses one conversation-first workspace inspired by familiar AI chat products. Its sidebar holds the app identity, New chat, recent conversations, document management, and dark mode. The main area stays focused on the conversation; the welcome screen offers a few starter questions, and each answer keeps its source citations close at hand.
 
-## Main pages
+- PDF upload and preparation are available from **Your documents** in the sidebar.
+- Recent chats can be selected or deleted during the active app session.
+- Answers show source file names, page numbers, and supporting excerpts.
+- A short privacy note explains that questions and relevant passages are processed by the configured AI service.
+- LangGraph stages and evaluation controls remain implementation details rather than primary user interface.
 
-- **Copilot:** product overview, session metrics, task shortcuts, chat composer, conversation history, structured answers, workflow status, and cited excerpts. The conversation can be cleared from this page.
-- **Knowledge Base:** PDF upload and indexing controls, available-document list, and a source viewer for retrieved evidence.
-- **Agent Workflow:** Research, Analysis, and Review stages, supported-answer and insufficient-evidence states, and expandable evaluation guidance.
-
-The public demo does not ask visitors for an API key. Hosted answer generation reads a project-managed key from Streamlit Secrets; local developers use `.env`. The interface discloses that questions and retrieved passages are sent to Groq.
+The public demo does not ask visitors for an API key. Hosted answer generation reads a project-managed key from Streamlit Secrets; local developers use `.env`.
 
 ## Visual tokens
 
@@ -16,13 +16,10 @@ The public demo does not ask visitors for an API key. Hosted answer generation r
 - Primary blue `#2563EB`
 - Teal `#0F766E`
 - Light background `#F8FAFC`
-- Success text `#15803D`
-- Warning text `#B45309`
 - Inter typography with system sans-serif fallbacks
 
-Dark mode is available from the sidebar. Status always includes a text label as well as color. The agent view reports workflow state, not internal model reasoning.
+Dark mode is available from the sidebar. Status labels use both text and color.
 
 ## Scope notes
 
-The mockup proposes a dual-RAG design and optional persistent chat history. This MVP uses Chroma retrieval and session-only chat history; account sign-in and cross-device persistence are not implemented yet. The public demo is intended for documents users are authorized to use.
-
+This MVP uses Chroma retrieval and in-session chat history. Conversations and uploaded documents do not persist across reloads or devices, and account sign-in is not implemented. The public demo is intended for documents users are authorized to use.
