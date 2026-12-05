@@ -293,6 +293,8 @@ if question:
                     st.write(source["excerpt"])
     st.session_state.messages.append({"role": "assistant", "content": result["answer"], "sources": result.get("sources", [])})
     st.session_state.latest_result = result
+    save_current_conversation()
+    st.rerun()
 
 st.caption("AI can make mistakes. Questions and relevant passages are processed by AI; avoid sensitive files.")
 
