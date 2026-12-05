@@ -10,7 +10,7 @@ A responsive Streamlit app for asking questions about approved PDF reports. It r
 
 - PDF upload, indexing, retrieval, and source excerpts with page numbers.
 - LangGraph Research, Analysis, and Review stages with visible progress.
-- Groq answers using the API key entered by the current user.
+- Groq answers using a deployment-managed key in the hosted demo; local developers configure their own key in `.env`.
 - Citation review that flags answers when citations cannot be verified.
 - Three focused workspace pages: Copilot (overview, chat, and session history), Knowledge Base, and Agent Workflow (with evaluation guidance).
 - Local Chroma index using an offline hashing embedding by default.
@@ -31,7 +31,7 @@ You need Python 3.11 or newer and your own Groq API key. Your key is not include
 
    On macOS or Linux, use `python3 -m venv .venv` and `source .venv/bin/activate` instead.
 
-3. Copy `.env.example` to `.env` and paste your own Groq key after `GROQ_API_KEY=`. Keep `.env` private; Git ignores it. You can instead leave the variable blank and enter your key in the app sidebar.
+3. Copy `.env.example` to `.env` and paste your own Groq key after `GROQ_API_KEY=`. Keep `.env` private; Git ignores it. The app does not ask for an API key in its interface.
 4. Start the app:
 
    ```bash
@@ -53,7 +53,7 @@ The default `hashing` backend works offline and downloads no model. For stronger
 
 ## Deploy
 
-The app is deployed on Streamlit Community Cloud. Uploaded PDFs and indexes are isolated by browser session; Cloud storage and chat history are temporary in this demo. Each visitor enters their own Groq key in the sidebar, so the app does not use the owner's key.
+The app is deployed on Streamlit Community Cloud. To enable hosted answers, configure `GROQ_API_KEY` in the app's **Settings → Secrets**; never put the key in GitHub. The public demo uses that project-managed key, so visitors share its Groq quota. Questions and retrieved passages are sent to Groq. Uploaded PDFs and indexes are isolated by browser session; Cloud storage and chat history are temporary in this demo. Use only non-sensitive documents.
 
 ## Project scope
 
