@@ -135,6 +135,9 @@ sidebar_muted = "#94a3b8" if dark else "#64748b"
 sidebar_border = "#334155" if dark else "#d8e0eb"
 border = "#46566c" if dark else "#d8e0eb"
 subtle = "#26364c" if dark else "#edf4ff"
+chat_bubble = "#273952" if dark else "#eaf2ff"
+chat_bubble_border = "#435a78" if dark else "#d2e1f5"
+code_background = "#111a29" if dark else "#f1f5f9"
 accent = "#93c5fd" if dark else "#2563eb"
 success = "#86efac" if dark else "#0f766e"
 warning = "#fde68a" if dark else "#a6530c"
@@ -232,11 +235,18 @@ a{{color:{accent}}}
 .status-ok{{color:{success};font-weight:700}}.status-warn{{color:{warning};font-weight:700}}
 div[data-testid="stChatMessage"]{{background:transparent;border:0;border-radius:0;max-width:820px;margin:.5rem auto;padding:.4rem 0}}
 div[class*="st-key-chat-user-"]{{display:flex;flex-direction:column;align-items:flex-end;max-width:820px;margin:.6rem auto 1rem}}
-div[class*="st-key-chat-user-"] [data-testid="stMarkdownContainer"]{{width:fit-content;max-width:min(86%,680px);padding:.7rem 1rem;border:1px solid {border};border-radius:20px;background:{subtle};line-height:1.7;overflow-wrap:anywhere}}
+div[class*="st-key-chat-user-"] [data-testid="stMarkdownContainer"]{{width:fit-content;max-width:min(86%,680px);padding:.7rem 1rem;border:1px solid {chat_bubble_border};border-radius:20px 20px 6px 20px;background:{chat_bubble};color:{text_color}!important;line-height:1.7;overflow-wrap:anywhere;box-shadow:0 4px 16px #02061718}}
+div[class*="st-key-chat-user-"] [data-testid="stMarkdownContainer"] *{{color:{text_color}!important}}
 div[class*="st-key-chat-user-rtl-"] [data-testid="stMarkdownContainer"]{{direction:rtl;text-align:right}}
 div[class*="st-key-chat-assistant-"]{{max-width:820px;margin:.5rem auto 1.6rem;line-height:1.78;overflow-wrap:anywhere}}
 div[class*="st-key-chat-assistant-rtl-"]{{direction:rtl;text-align:right}}
 div[class*="st-key-chat-assistant-"] [data-testid="stMarkdownContainer"] p{{margin-bottom:.8rem}}
+div[class*="st-key-chat-assistant-"] [data-testid="stMarkdownContainer"]{{color:{text_color};font-size:1rem;line-height:1.78}}
+div[class*="st-key-chat-assistant-"] [data-testid="stMarkdownContainer"] h1,div[class*="st-key-chat-assistant-"] [data-testid="stMarkdownContainer"] h2,div[class*="st-key-chat-assistant-"] [data-testid="stMarkdownContainer"] h3{{color:{text_color};letter-spacing:-.02em;line-height:1.35;margin-top:1.1em}}
+div[class*="st-key-chat-assistant-"] [data-testid="stMarkdownContainer"] code{{background:{code_background};color:{text_color};border:1px solid {border};border-radius:5px;padding:.12em .34em}}
+div[class*="st-key-chat-assistant-"] [data-testid="stMarkdownContainer"] pre{{background:{code_background}!important;border:1px solid {border};border-radius:12px;padding:.9rem!important;overflow-x:auto}}
+div[class*="st-key-chat-assistant-"] [data-testid="stMarkdownContainer"] pre code{{background:transparent!important;border:0;padding:0}}
+div[class*="st-key-chat-assistant-"] [data-testid="stMarkdownContainer"] blockquote{{border-left:3px solid {accent};background:{subtle};padding:.55rem .85rem;border-radius:0 10px 10px 0;margin:.8rem 0}}
 div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb}}
 div.stButton>button{{border-radius:9px;background:{surface};border-color:{widget_border};color:{text_color}}}
 div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;color:#ffffff}}
