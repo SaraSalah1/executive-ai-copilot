@@ -546,16 +546,7 @@ elif st.session_state.messages:
     for index, message in enumerate(st.session_state.messages):
         render_message(message, index)
 
-last_assistant_message = next(
-    (message for message in reversed(st.session_state.messages) if message.get("role") == "assistant"),
-    {},
-)
-last_assistant_text = last_assistant_message.get("content", "").casefold()
-is_setup_guidance = bool(last_assistant_message.get("setup_prompt")) or any(
-    phrase in last_assistant_text
-    for phrase in ("add a pdf in your documents", "not ready to search yet", "your pdfs are not ready to search yet")
-)
-if has_documents and has_index:
+if has_documents:
     suggestions = [
         "Summarize the key findings",
         "What are the main risks?",
