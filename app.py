@@ -527,11 +527,9 @@ with st.expander(f"Your documents ({len(files)})", expanded=not bool(files)):
             names = "".join(f"<div>{html.escape(file.name)}</div>" for file in files)
             st.markdown(f"<div class='upload-file-list'>{names}</div>", unsafe_allow_html=True)
 
-if not has_documents:
-    st.info("Add PDF documents above to get started.")
-elif not has_index:
+if has_documents and not has_index:
     st.info("Your documents need to be prepared before you can ask questions.")
-elif not st.session_state.messages:
+elif has_documents and not st.session_state.messages:
     suggestions = [
         "Summarize the key findings",
         "What are the main risks?",
@@ -543,7 +541,7 @@ elif not st.session_state.messages:
             if st.button(prompt, key=f"prompt-{idx}", use_container_width=True):
                 st.session_state.pending_question = prompt
                 st.rerun()
-else:
+elif st.session_state.messages:
     for index, message in enumerate(st.session_state.messages):
         render_message(message, index)
 
