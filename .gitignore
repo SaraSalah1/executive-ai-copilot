@@ -8,7 +8,8 @@ env/
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 .idea/
 *.log
 .DS_Store
@@ -17,5 +18,4 @@ data/chroma/
 data/uploads/
 data/session_chroma/
 data/pdfs/*.pdf
-!data/pdfs/.gitkeep
 

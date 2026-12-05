@@ -26,6 +26,7 @@ if "latest_result" not in st.session_state:
 if "nav_target" in st.session_state:
     st.session_state.navigation = st.session_state.pop("nav_target")
 
+
 dark = st.session_state.get("dark_mode", False)
 background = "#101827" if dark else "#f8fafc"
 surface = "#172338" if dark else "#ffffff"
@@ -157,10 +158,10 @@ with st.sidebar:
         "Your Groq API key",
         type="password",
         key="user_groq_api_key",
-        help="Used only for this app session. It is not saved to chat history or the project database.",
+        help="Held in this app session while used. It is not saved to chat history or project files.",
         placeholder="gsk_…",
     )
-    st.caption("Your key is sent to Groq to generate answers and is not stored by this app.")
+    st.caption("Your key is sent to Groq to generate answers. The app does not save it to chat history or project files.")
     st.caption(f"{len(available_pdfs())} PDF(s) available in this session")
     has_api_key = bool(st.session_state.get("user_groq_api_key", "").strip())
     st.caption("Your Groq key is ready" if has_api_key else "Add your Groq key to generate answers")

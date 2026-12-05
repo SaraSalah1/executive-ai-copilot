@@ -51,7 +51,7 @@ The default `hashing` backend works offline and downloads no model. For stronger
 
 ## Deploy
 
-The app is designed for Streamlit Community Cloud. Connect this repository, choose `app.py` as the entry point, and deploy. Do not add your personal Groq key to the host's secrets for a public demo; leave `GROQ_API_KEY` unset so each visitor enters their own key in their session. Uploaded PDFs and indexes are isolated by browser session; Cloud storage and chat history are temporary in this demo.
+The app is deployed on Streamlit Community Cloud. Uploaded PDFs and indexes are isolated by browser session; Cloud storage and chat history are temporary in this demo. Each visitor enters their own Groq key in the sidebar, so the app does not use the owner's key.
 
 **Live demo:** [executive-ai-copilot-demo.streamlit.app](https://executive-ai-copilot-demo.streamlit.app/)
 

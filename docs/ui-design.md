@@ -25,5 +25,5 @@ Dark mode is available from the sidebar. Status always includes a text label as 
 
 ## Scope notes
 
-The mockup proposes a dual-RAG design and optional persistent chat history. The first implementation uses one Chroma collection and session-only chat history; those choices keep the MVP aligned with the Project Plan and avoid retaining questions by default. Public deployment and enterprise access management are outside the current MVP.
+The mockup proposes a dual-RAG design and optional persistent chat history. This MVP uses Chroma retrieval and session-only chat history; account sign-in and cross-device persistence are not implemented yet. The public demo is intended for approved, non-sensitive PDFs.
 
