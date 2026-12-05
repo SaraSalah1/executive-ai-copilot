@@ -546,7 +546,7 @@ elif st.session_state.messages:
     for index, message in enumerate(st.session_state.messages):
         render_message(message, index)
 
-if has_documents:
+if has_documents or uploads:
     suggestions = [
         "Summarize the key findings",
         "What are the main risks?",
@@ -565,7 +565,9 @@ if question:
     st.session_state.messages.append({"role": "user", "content": question})
     save_current_conversation()
     if not has_documents or not has_index:
-        if not has_documents:
+        if uploads and not has_documents:
+            guidance = "Your PDFs are selected. Choose Add and prepare PDFs first, then ask again."
+        elif not has_documents:
             guidance = "Add a PDF in Your documents and prepare it before asking me to summarize findings."
         else:
             guidance = "Your PDF is uploaded but not ready to search yet. Choose Prepare documents, then ask again."
