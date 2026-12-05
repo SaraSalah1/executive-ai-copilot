@@ -91,7 +91,10 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stBottom"], [data-testid="stBottom"] > div, .stChatFloatingInputContainer{{background:{background}!important}}
 [data-testid="stChatInput"], [data-testid="stChatInput"] > div, [data-testid="stChatInput"] [data-baseweb="textarea"], [data-testid="stChatInput"] [data-baseweb="textarea"] > div{{background:{surface}!important;border-color:{widget_border}}}
 [data-testid="stChatInput"] textarea{{background:{input_background}!important;color:{text_color}!important}}
+[data-testid="stChatInput"] textarea:disabled{{background:{subtle}!important;color:{muted}!important;-webkit-text-fill-color:{muted}!important;opacity:1!important}}
+[data-testid="stChatInput"] textarea:disabled::placeholder{{color:{muted}!important;opacity:1!important}}
 [data-testid="stChatInput"] button{{background:#2563eb!important;color:#fff!important;border:0}}
+[data-testid="stChatInput"] button:disabled{{background:{widget_border}!important;color:{text_color}!important;opacity:1!important}}
 [data-testid="stChatInput"] button:hover{{background:#1d4ed8!important;color:#fff!important}}
 [data-testid="stSelectbox"] [data-baseweb="select"]>div,[data-testid="stMultiSelect"] [data-baseweb="select"]>div{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stExpander"],[data-testid="stExpander"] details,[data-testid="stExpander"] summary,[data-testid="stExpander"] [data-testid="stExpanderDetails"]{{background:{surface}!important;border-color:{border}!important;color:{text_color}!important}}
@@ -106,6 +109,8 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] *{{color:{muted}!important;opacity:1!important}}
 [data-testid="stToggle"]{{background:{surface};border:1px solid {border};border-radius:12px;padding:.3rem .7rem}}
 [data-testid="stToggle"] label,[data-testid="stToggle"] label p{{color:{text_color}!important;font-weight:600}}
+[data-testid="stToggle"] [role="switch"]{{background:#aab7c8!important}}
+[data-testid="stToggle"] [role="switch"][aria-checked="true"]{{background:#2563eb!important}}
 a{{color:{accent}}}
 .brand{{font-weight:800;line-height:1.2;font-size:1.04rem;letter-spacing:.02em;margin:.35rem 0 1rem}}
 .brand span{{color:#93c5fd}}.crumb{{font-size:.83rem;color:{muted};margin:.25rem 0 1.4rem}}
@@ -334,7 +339,7 @@ else:
                         st.markdown(f"**[{source['id']}] {source['source']} · page {source['page']}**")
                         st.write(source["excerpt"])
 
-question = st.chat_input("Ask about your documents…", disabled=not (has_documents and has_index))
+question = st.chat_input("Ask a question about your documents…", disabled=not (has_documents and has_index))
 question = question or st.session_state.pop("pending_question", None)
 if question:
     st.session_state.messages.append({"role": "user", "content": question})
