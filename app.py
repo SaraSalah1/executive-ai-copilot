@@ -154,7 +154,8 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{{background:{background};color:{text_color}}}
 html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto;overflow-x:hidden}}
 .stMain,[data-testid="stAppScrollToBottomContainer"]{{height:100vh;min-height:100vh;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:auto;scroll-behavior:smooth;scroll-padding-bottom:12rem;touch-action:pan-y}}
-[data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;min-height:100%;padding:1.5rem clamp(1rem,3vw,3rem) 12rem;color:{text_color}}}
+[data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;height:auto!important;min-height:100vh;padding:1.5rem clamp(1rem,3vw,3rem) 12rem;color:{text_color}}}
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"]{{height:auto!important;min-height:max-content!important;flex:0 0 auto!important}}
 [data-testid="stHeader"]{{background:transparent}}
 [data-testid="stToolbarActions"]{{display:none!important}}
 .st-key-history-storage-bridge{{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}}
