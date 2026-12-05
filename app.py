@@ -261,6 +261,7 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
 .workflow-progress{{padding:.65rem .8rem;border:1px solid {border};border-radius:12px;background:{surface};margin:.5rem 0}}
 .workflow-progress-title{{font-size:.78rem;color:{muted};font-weight:700;margin-bottom:.35rem}}
 .workflow-step{{font-size:.8rem;line-height:1.4;color:{text_color};overflow-wrap:anywhere}}
+.app-footer{{max-width:820px;margin:2rem auto 1rem;padding:1rem 0 0;border-top:1px solid {border};color:{muted};font-size:.78rem;text-align:center}}
 @media(max-width:900px){{
   [data-testid="stMainBlockContainer"]{{padding:1.1rem 1rem 12rem}}
   .hero{{padding:1.5rem}}
@@ -596,5 +597,7 @@ if question:
     st.session_state.latest_result = result
     save_current_conversation()
     st.rerun()
+
+st.markdown("<div class='app-footer'>AI-assisted insights. Human-led decisions.</div>", unsafe_allow_html=True)
 
 
