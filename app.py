@@ -57,30 +57,32 @@ def save_current_conversation() -> None:
     })
     st.session_state.conversations = conversations
 dark = st.session_state.get("dark_mode", False)
-background = "#0b1120" if dark else "#f7f9fc"
-surface = "#111c2e" if dark else "#ffffff"
-text_color = "#e8eef7" if dark else "#172033"
-muted = "#a9b7cc" if dark else "#52627a"
-border = "#2b3a50" if dark else "#d8e0eb"
-subtle = "#15243a" if dark else "#edf4ff"
-accent = "#82b9ff" if dark else "#2563eb"
-success = "#70d6a5" if dark else "#0f766e"
-warning = "#ffd17a" if dark else "#a6530c"
-card_border = "#36577f" if dark else "#c6dbff"
-input_background = "#0e192b" if dark else "#ffffff"
-widget_border = "#394a62" if dark else "#cbd5e1"
+background = "#101827" if dark else "#f7f9fc"
+surface = "#1e293b" if dark else "#ffffff"
+text_color = "#f4f7fc" if dark else "#172033"
+muted = "#c4cedd" if dark else "#52627a"
+border = "#46566c" if dark else "#d8e0eb"
+subtle = "#26364c" if dark else "#edf4ff"
+accent = "#93c5fd" if dark else "#2563eb"
+success = "#86efac" if dark else "#0f766e"
+warning = "#fde68a" if dark else "#a6530c"
+card_border = "#526b8a" if dark else "#c6dbff"
+input_background = "#172338" if dark else "#ffffff"
+widget_border = "#52647c" if dark else "#cbd5e1"
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
+.stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stSidebar"],[data-testid="stExpander"],[data-testid="stChatMessage"],[data-testid="stChatInput"],[data-testid="stFileUploaderDropzone"],[role="status"],[role="alert"],button,input,textarea{{transition:background-color 220ms ease,color 220ms ease,border-color 220ms ease,box-shadow 220ms ease}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{{background:{background};color:{text_color}}}
 [data-testid="stAppViewContainer"]{{overflow-x:hidden}}
 [data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;padding:1.5rem clamp(1rem,3vw,3rem) 3rem;color:{text_color}}}
 [data-testid="stHeader"]{{background:transparent}}
 [data-testid="stToolbarActions"]{{display:none!important}}
-[data-testid="stSidebar"]{{background:#101827}}
+[data-testid="stSidebar"]{{background:#0f172a}}
 [data-testid="stSidebar"] *{{color:#f1f5f9}}
 [data-testid="stFileUploaderDropzone"]{{background:{surface}!important;border:1.5px dashed {widget_border}!important;border-radius:16px!important;padding:1.1rem!important;transition:border-color .15s ease,background .15s ease}}
+[data-testid="stFileUploaderDropzone"] *{{color:{muted}!important;opacity:1!important}}
 [data-testid="stFileUploaderDropzone"]:hover{{border-color:{accent}!important;background:{subtle}!important}}
 [data-testid="stFileUploaderDropzone"] button{{border-radius:9px!important;background:{subtle}!important;color:{text_color}!important;border-color:{widget_border}!important}}
 [data-testid="stFileUploaderDropzone"] button:hover{{border-color:{accent}!important;color:{accent}!important}}
@@ -269,10 +271,7 @@ with st.expander(f"Your documents ({len(files)})", expanded=not bool(files)):
                     st.caption(failure)
         else:
             st.success(f"{notice['total']:,} document(s) ready.")
-    st.markdown(
-        "<div class='upload-intro'><strong>Drop PDFs here or browse files</strong><span>Select or drop 100+ PDFs together. We'll prepare each document in small batches.</span></div>",
-        unsafe_allow_html=True,
-    )
+    st.markdown("<div class='upload-intro'><strong>Drop PDF files here or browse</strong></div>", unsafe_allow_html=True)
     uploads = st.file_uploader(
         "Upload PDF documents",
         type=["pdf"],
