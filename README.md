@@ -1,6 +1,8 @@
 # Executive AI Copilot
 
-**Created by [Sara Salah](https://github.com/SaraSalah1).**
+**A DEPI project team project, created by [Sara Salah](https://github.com/SaraSalah1).**
+
+**Live demo:** [Executive AI Copilot](https://executive-ai-copilot-demo.streamlit.app/)
 
 A responsive Streamlit app for asking questions about approved PDF reports. It retrieves page-aware passages, runs a Research → Analysis → Review workflow with LangGraph, and shows citations so users can inspect the evidence.
 
@@ -52,8 +54,6 @@ The default `hashing` backend works offline and downloads no model. For stronger
 ## Deploy
 
 The app is deployed on Streamlit Community Cloud. Uploaded PDFs and indexes are isolated by browser session; Cloud storage and chat history are temporary in this demo. Each visitor enters their own Groq key in the sidebar, so the app does not use the owner's key.
-
-**Live demo:** [executive-ai-copilot-demo.streamlit.app](https://executive-ai-copilot-demo.streamlit.app/)
 
 ## Project scope
 
