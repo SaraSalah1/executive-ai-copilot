@@ -34,27 +34,44 @@ text_color = "#f1f5f9" if dark else "#101827"
 muted = "#bac7d8" if dark else "#40516b"
 border = "#34445d" if dark else "#cfdae8"
 subtle = "#1d2b42" if dark else "#eff6ff"
+accent = "#93c5fd" if dark else "#2563eb"
+success = "#6ee7b7" if dark else "#0f766e"
+warning = "#fbbf24" if dark else "#b45309"
+card_border = "#3b82f6" if dark else "#bfdbfe"
+input_background = "#111c2e" if dark else "#ffffff"
+widget_border = "#43536c" if dark else "#cbd5e1"
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}.stApp{{background:{background};color:{text_color}}}
+html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
+.stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{{background:{background};color:{text_color}}}
 [data-testid="stAppViewContainer"]{{overflow-x:hidden}}
-[data-testid="stMainBlockContainer"]{{width:100%;max-width:1500px;padding:1.5rem clamp(1rem,3vw,3rem) 3rem}}
+[data-testid="stMainBlockContainer"]{{width:100%;max-width:1500px;padding:1.5rem clamp(1rem,3vw,3rem) 3rem;color:{text_color}}}
 [data-testid="stHeader"]{{background:transparent}}[data-testid="stSidebar"]{{background:#101827}}
-[data-testid="stSidebar"] *{{color:#f1f5f9}}[data-testid="stSidebar"] [data-testid="stFileUploader"] section{{background:#1d2b42}}
+[data-testid="stSidebar"] *{{color:#f1f5f9}}
+[data-testid="stFileUploader"] section{{background:{surface};border:1px solid {widget_border};color:{text_color}}}
+[data-testid="stSidebar"] [data-testid="stFileUploader"] section{{background:#1d2b42;border-color:#34445d}}
+[data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stChatInput"] textarea{{background:{input_background};color:{text_color};border-color:{widget_border}}}
+[data-testid="stTextInput"] input::placeholder,[data-testid="stTextArea"] textarea::placeholder,[data-testid="stChatInput"] textarea::placeholder{{color:{muted};opacity:1}}
+[data-testid="stSelectbox"] [data-baseweb="select"]>div,[data-testid="stMultiSelect"] [data-baseweb="select"]>div{{background:{input_background};color:{text_color};border-color:{widget_border}}}
+[data-testid="stExpander"],[data-testid="stAlert"]{{background:{surface};border-color:{border};color:{text_color}}}
+[data-testid="stAlert"] [data-testid="stMarkdownContainer"] p{{color:{text_color}}}
+[data-testid="stCaptionContainer"]{{color:{muted}}}
+a{{color:{accent}}}
 .brand{{font-weight:800;line-height:1.2;font-size:1.04rem;letter-spacing:.02em;margin:.35rem 0 1rem}}
 .brand span{{color:#93c5fd}}.crumb{{font-size:.83rem;color:{muted};margin:.25rem 0 1.4rem}}
 .hero{{padding:2rem 2.2rem;border-radius:18px;color:white;background:#101827;margin:.3rem 0 1.35rem}}
 .hero h1{{font-size:2.15rem;font-weight:800;color:white;margin:0 0 .5rem}}.hero p{{color:#dbe4f0;font-size:1.02rem;margin:0;max-width:820px}}
-.eyebrow{{color:#2563eb;text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;font-weight:800;margin-bottom:.45rem}}
+.eyebrow{{color:{accent};text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;font-weight:800;margin-bottom:.45rem}}
 .tile{{background:{surface};border:1px solid {border};border-radius:14px;padding:1rem 1.1rem;min-height:92px;color:{text_color}}}
-.tile-blue{{background:{subtle};border:1px solid #bfdbfe;border-radius:14px;padding:1rem 1.1rem;min-height:92px;color:{text_color}}}
+.tile-blue{{background:{subtle};border:1px solid {card_border};border-radius:14px;padding:1rem 1.1rem;min-height:92px;color:{text_color}}}
 .tile-title{{font-size:1rem;font-weight:700;margin-bottom:.3rem}}.tile-copy{{font-size:.87rem;color:{muted};line-height:1.45}}
 .stat{{font-size:1.15rem;font-weight:800;color:{text_color};margin-top:.25rem}}
-.status-ok{{color:#0f766e;font-weight:700}}.status-warn{{color:#b45309;font-weight:700}}
+.status-ok{{color:{success};font-weight:700}}.status-warn{{color:{warning};font-weight:700}}
 div[data-testid="stChatMessage"]{{background:{surface};border:1px solid {border};border-radius:14px}}
 div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb}}
-div.stButton>button{{border-radius:9px}}
+div.stButton>button{{border-radius:9px;background:{surface};border-color:{widget_border};color:{text_color}}}
+div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;color:#ffffff}}
 .workflow-progress{{padding:.65rem .8rem;border:1px solid {border};border-radius:12px;background:{surface};margin:.5rem 0}}
 .workflow-progress-title{{font-size:.78rem;color:{muted};font-weight:700;margin-bottom:.35rem}}
 .workflow-step{{font-size:.8rem;line-height:1.4;color:{text_color};overflow-wrap:anywhere}}
