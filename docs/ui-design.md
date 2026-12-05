@@ -2,14 +2,11 @@
 
 The Streamlit workspace follows the supplied Executive AI Copilot UI/UX concept.
 
-## Screens
+## Main pages
 
-- **Overview:** product purpose, user groups, source-document count, and an entry point to ask a question.
-- **AI Copilot:** task shortcuts, chat composer, structured answer, workflow status, and cited source excerpts.
-- **Knowledge Base:** approved PDF list, upload and indexing controls, and a source viewer for retrieved evidence.
-- **Agent Workflow:** Research, Analysis, and Review stages, plus supported-answer and insufficient-evidence states.
-- **Evaluation:** agreed quality dimensions, with no unmeasured scores displayed as results.
-- **Chat History:** browser-session-only conversation history with a clear action.
+- **Copilot:** product overview, session metrics, task shortcuts, chat composer, conversation history, structured answers, workflow status, and cited excerpts. The conversation can be cleared from this page.
+- **Knowledge Base:** PDF upload and indexing controls, available-document list, and a source viewer for retrieved evidence.
+- **Agent Workflow:** Research, Analysis, and Review stages, supported-answer and insufficient-evidence states, and expandable evaluation guidance.
 
 ## Visual tokens
 
@@ -25,5 +22,5 @@ Dark mode is available from the sidebar. Status always includes a text label as 
 
 ## Scope notes
 
-The mockup proposes a dual-RAG design and optional persistent chat history. This MVP uses Chroma retrieval and session-only chat history; account sign-in and cross-device persistence are not implemented yet. The public demo is intended for approved, non-sensitive PDFs.
+The mockup proposes a dual-RAG design and optional persistent chat history. This MVP uses Chroma retrieval and session-only chat history; account sign-in and cross-device persistence are not implemented yet. The public demo is intended for documents users are authorized to use.
 
