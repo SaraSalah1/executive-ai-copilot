@@ -12,7 +12,7 @@ A responsive Streamlit app for asking questions about approved PDF reports. It r
 - LangGraph Research, Analysis, and Review stages with visible progress.
 - Groq answers using the API key entered by the current user.
 - Citation review that flags answers when citations cannot be verified.
-- Responsive workspace with Overview, AI Copilot, Knowledge Base, Agent Workflow, Evaluation, and Chat History pages.
+- Three focused workspace pages: Copilot (overview, chat, and session history), Knowledge Base, and Agent Workflow (with evaluation guidance).
 - Local Chroma index using an offline hashing embedding by default.
 
 ## Run it locally
@@ -39,7 +39,7 @@ You need Python 3.11 or newer and your own Groq API key. Your key is not include
    ```
 
 5. Open the local address printed by Streamlit, usually `http://localhost:8501`.
-6. Open **Knowledge Base**, upload one or more text-based PDFs, and click **Index / refresh knowledge base**. Then ask a question in **AI Copilot** or **Agent Workflow**.
+6. Open **Knowledge Base**, upload one or more text-based PDFs, and click **Index / refresh knowledge base**. Then ask a question in **Copilot** or **Agent Workflow**.
 
 The provided repository intentionally excludes the PDFs, generated index, and API keys. Each person supplies their own documents and their own API key. No one else’s `.env` or key is needed to run the app.
 
@@ -57,7 +57,7 @@ The app is deployed on Streamlit Community Cloud. Uploaded PDFs and indexes are 
 
 ## Project scope
 
-This MVP provides document retrieval and evidence-grounded answers for human decision-makers. It does not execute transactions or make decisions. Chat History is currently limited to the active browser session; persistent accounts and cross-device history are not part of this MVP yet.
+This MVP provides document retrieval and evidence-grounded answers for human decision-makers. It does not execute transactions or make decisions. Conversation history is displayed and cleared from the Copilot page and is limited to the active browser session; persistent accounts and cross-device history are not part of this MVP yet.
 
 See [docs/ui-design.md](docs/ui-design.md) for the screen mapping and [docs/evaluation.md](docs/evaluation.md) for evaluation guidance.
 
