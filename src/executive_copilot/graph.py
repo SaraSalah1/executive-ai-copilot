@@ -125,7 +125,16 @@ def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotStat
     ))
     question = _valid_utf8_text(state["question"])
     prompt = ChatPromptTemplate.from_messages([
-        ("system", "You are an executive knowledge assistant. Answer in the same language as the user's question. Answer only from the supplied document passages. If they do not support an answer, say there is not enough evidence. Cite every factual claim using a passage number in square brackets exactly, such as [1] or [2, 3]. Do not use other citation styles. Never invent a source, page number, metric, or missing detail. Be concise and distinguish facts from uncertainty. Do not make decisions or perform actions."),
+        (
+            "system",
+            "You are an executive knowledge assistant. Answer in the same language as the user's question. "
+            "Answer ONLY from the supplied document passages. Do not infer, extrapolate, or connect topics "
+            "unless the connection is explicitly stated in the passages. If the passages do not support an answer, "
+            "state clearly in the user's language that there is not enough evidence in the sources. "
+            "Cite EVERY factual claim and table row using a passage number in square brackets exactly, such as [1] or [2, 3]. "
+            "Do not use other citation styles. Never invent a source, page number, metric, or missing detail. "
+            "Be concise and distinguish facts from uncertainty. Do not make decisions or perform actions.",
+        ),
         ("human", "Question: {question}\n\nRetrieved passages:\n{context}"),
     ])
     try:
@@ -195,10 +204,10 @@ def _review(state: CopilotState, *, api_key: str | None = None) -> CopilotState:
 
     answer = re.sub(citation_pattern, keep_allowed_citations, answer)
     is_abstention = re.search(
-        r"\b(?:not enough (?:relevant )?evidence|insufficient evidence|cannot find|can't find|not mentioned|not present|(?:does not|doesn't|do not|don't) (?:state|mention|provide|include|contain|find))\b",
-        answer,
-        flags=re.IGNORECASE,
-    )
+    r"(?:\b(?:not enough (?:relevant )?evidence|insufficient evidence|cannot find|can't find|not mentioned|not present|(?:does not|doesn't|do not|don't) (?:state|mention|provide|include|contain|find))\b|لا توجد أدلة كافية|لا يوجد دليل كاف|غير مذكور|غير متوفر|لا يتوفر|لا تحتوي المصادر|غير وارد في المصادر)",
+    answer,
+    flags=re.IGNORECASE,
+   )
     if is_abstention and not valid:
         workflow[2]["status"] = "complete"
         return {
