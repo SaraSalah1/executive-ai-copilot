@@ -123,7 +123,16 @@ def render_message(message: dict, index: str | int) -> None:
             with st.expander(f"Sources · {len(message['sources'])}"):
                 for source in message["sources"]:
                     st.markdown(f"**[{source['id']}] {source['source']} · page {source['page']}**")
-                    st.write(source["excerpt"])
+                    render_source_excerpt(source["excerpt"])
+
+
+def render_source_excerpt(excerpt: str) -> None:
+    direction = message_direction(excerpt)
+    st.markdown(
+        f"<div dir='{direction}' style='text-align:start;unicode-bidi:plaintext;white-space:pre-wrap;line-height:1.8'>"
+        f"{html.escape(excerpt)}</div>",
+        unsafe_allow_html=True,
+    )
 dark = st.session_state.get("dark_mode", False)
 background = "#101827" if dark else "#f7f9fc"
 surface = "#1e293b" if dark else "#ffffff"
@@ -603,7 +612,7 @@ if question:
             with st.expander(f"Sources · {len(result['sources'])}"):
                 for source in result["sources"]:
                     st.markdown(f"**[{source['id']}] {source['source']} · page {source['page']}**")
-                    st.write(source["excerpt"])
+                    render_source_excerpt(source["excerpt"])
     st.session_state.messages.append({"role": "assistant", "content": result["answer"], "sources": result.get("sources", [])})
     st.session_state.latest_result = result
     save_current_conversation()
