@@ -96,19 +96,10 @@ warning = "#fde68a" if dark else "#a6530c"
 card_border = "#526b8a" if dark else "#c6dbff"
 input_background = "#172338" if dark else "#ffffff"
 widget_border = "#52647c" if dark else "#cbd5e1"
-workspace_upload_dir = PDF_DIR.parent / "uploads" / st.session_state.session_id
-show_workspace_tools = bool(
-    st.session_state.messages
-    or st.session_state.conversations
-    or next(PDF_DIR.glob("*.pdf"), None)
-    or next(workspace_upload_dir.glob("*.pdf"), None)
-)
-sidebar_visibility = "" if show_workspace_tools else '[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"]{display:none!important}'
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
-{sidebar_visibility}
 /* Keep Streamlit's hover-only block toolbar from appearing beside the welcome heading. */
 [data-testid="stElementToolbar"],[data-testid="stHeaderActionElements"]{{display:none!important}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stSidebar"],[data-testid="stExpander"],[data-testid="stChatMessage"],[data-testid="stChatInput"],[data-testid="stFileUploaderDropzone"],[data-testid="stMarkdownContainer"] *,[data-testid="stCaptionContainer"] *,[role="status"],[role="status"] *,[role="alert"],[role="alert"] *,button,input,textarea{{transition:background-color 220ms ease,color 220ms ease,border-color 220ms ease,box-shadow 220ms ease}}
@@ -301,7 +292,6 @@ with st.sidebar:
                     st.session_state.latest_result = selected.get("latest_result")
                     st.rerun()
                 shown_date = chat_timestamp(conversation).strftime("%b %d, %Y · %I:%M %p")
-                st.caption(("Pinned · " if conversation.get("pinned") else "") + shown_date)
             with row[1]:
                 pin_label = "📌" if conversation.get("pinned") else "☆"
                 if st.button(pin_label, key=f"pin-chat-{chat_id}", type="tertiary", help="Unpin chat" if conversation.get("pinned") else "Pin chat"):
@@ -324,8 +314,6 @@ with st.sidebar:
                     if st.button("Delete chat", key=f"delete-chat-{chat_id}", use_container_width=True):
                         remove_conversations({chat_id})
                         st.rerun()
-            st.markdown("<div class='history-divider'></div>", unsafe_allow_html=True)
-
         with st.popover("Manage history", key="manage-chat-history", use_container_width=True):
             st.markdown("**Delete by date**")
             dated_chats = [(item, chat_timestamp(item).date()) for item in st.session_state.conversations]
