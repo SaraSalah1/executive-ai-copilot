@@ -26,7 +26,7 @@ class LocalHashEmbeddings(Embeddings):
         return self.vectorizer.transform([text]).toarray()[0].tolist()
 
 
-def get_vector_store() -> Chroma:
+def get_vector_store(*, persist_directory=None, collection_name: str | None = None) -> Chroma:
     if EMBEDDING_BACKEND == "sentence-transformers":
         from langchain_huggingface import HuggingFaceEmbeddings
 
@@ -37,10 +37,11 @@ def get_vector_store() -> Chroma:
         )
     else:
         embeddings = LocalHashEmbeddings()
-    CHROMA_DIR.mkdir(parents=True, exist_ok=True)
+    index_dir = persist_directory or CHROMA_DIR
+    index_dir.mkdir(parents=True, exist_ok=True)
     return Chroma(
-        collection_name=COLLECTION_NAME,
-        persist_directory=str(CHROMA_DIR),
+        collection_name=collection_name or COLLECTION_NAME,
+        persist_directory=str(index_dir),
         embedding_function=embeddings,
         collection_metadata={"hnsw:space": "cosine"},
     )
