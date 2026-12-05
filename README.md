@@ -12,6 +12,7 @@ A responsive, chat-style workspace for asking questions about PDF reports and ch
 - Evidence-grounded answers coordinated by a LangGraph workflow.
 - Groq answers using a deployment-managed key in the hosted demo; local developers configure their own key in `.env`.
 - Citation review that flags answers when citations cannot be verified.
+- Arabic-aware OCR fallback for PDF pages with damaged text encoding, with right-to-left source excerpts.
 - Chat history saved in the current browser, with pinning, custom names, timestamps, per-chat deletion, date-range cleanup, and clear-all controls.
 - One focused workspace: manage PDFs, ask questions, and review cited answers without switching pages.
 - Local Chroma index using an offline hashing embedding by default.
@@ -33,6 +34,7 @@ You need Python 3.11 or newer and your own Groq API key. Your key is not include
    On macOS or Linux, use `python3 -m venv .venv` and `source .venv/bin/activate` instead.
 
 3. Copy `.env.example` to `.env` and paste your own Groq key after `GROQ_API_KEY=`. Keep `.env` private; Git ignores it. The app does not ask for an API key in its interface.
+   Arabic OCR fallback also needs Tesseract OCR with the Arabic (`ara`) language data installed. Streamlit Community Cloud installs these from `packages.txt`; on Windows, install Tesseract and set `TESSDATA_PREFIX` to its `tessdata` folder. PDFs still use their regular text layer when OCR is unavailable.
 4. Start the app:
 
    ```bash
