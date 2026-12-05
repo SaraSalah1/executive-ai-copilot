@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+venv
+__pycache__
+*.py[cod]
+*.log
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+data/
+chroma_db/
+session_chroma*/
+uploads/
+*.pdf
