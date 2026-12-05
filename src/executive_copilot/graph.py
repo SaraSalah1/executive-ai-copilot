@@ -97,7 +97,7 @@ def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotStat
         workflow[1]["status"] = "generation unavailable"
         workflow[2]["status"] = "not run"
         return {
-            "answer": "**Evidence preview:** Relevant passages were found. Add your Groq API key in the sidebar to generate an answer. Open the source passages to review the evidence.",
+            "answer": "**Evidence preview:** Relevant passages were found, but AI answer generation is not configured for this deployment. Open the source passages to review the evidence. For a local setup, add your own key to `.env` and restart the app.",
             "status": "evidence_preview",
             "workflow": workflow,
         }
