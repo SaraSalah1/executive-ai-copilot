@@ -349,8 +349,10 @@ def available_pdfs() -> list[Path]:
 
 @st.cache_resource(show_spinner=False)
 def vector_store(session_id: str):
-    index_dir = PDF_DIR.parent / "session_chroma" / session_id
-    return get_vector_store(persist_directory=index_dir, collection_name=f"exec-{session_id}")
+    # New extractor version intentionally rebuilds older indexes so repaired OCR
+    # passages replace any previously stored broken Arabic text.
+    index_dir = PDF_DIR.parent / "session_chroma_v2" / session_id
+    return get_vector_store(persist_directory=index_dir, collection_name=f"exec-{session_id}-v2")
 
 
 def indexed_chunk_count() -> int:
