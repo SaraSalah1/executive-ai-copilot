@@ -158,7 +158,8 @@ a{{color:{accent}}}
 .brand-type strong{{font-size:.91rem;font-weight:800;letter-spacing:.115em;color:#f8fafc}}
 .brand-type span{{font-size:.69rem;font-weight:700;letter-spacing:.2em;color:#93c5fd}}
 .history-heading{{font-size:.76rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#aab8cb;margin:1.25rem .45rem .55rem}}
-[data-testid="stSidebar"] [class*="st-key-open-chat-"] button{{display:flex;justify-content:flex-start;text-align:left;background:transparent!important;border:0!important;padding:.42rem .5rem!important;min-height:2.2rem;color:#e2e8f0!important;font-weight:500;box-shadow:none!important}}
+[data-testid="stSidebar"] [class*="st-key-open-chat-"] button{{display:flex;justify-content:flex-start;text-align:left;background:transparent!important;border:0!important;padding:.42rem .5rem!important;min-height:2.2rem;color:#e2e8f0!important;font-weight:500;box-shadow:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+[data-testid="stSidebar"] [class*="st-key-open-chat-"] button p{{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 [data-testid="stSidebar"] [class*="st-key-open-chat-"] button:hover{{background:#1e293b!important;color:#fff!important}}
 [data-testid="stSidebar"] [class*="st-key-pin-chat-"] button,[data-testid="stSidebar"] [class*="st-key-options-chat-"] button{{background:transparent!important;border:0!important;box-shadow:none!important;color:#94a3b8!important;padding:.3rem!important;min-height:2.2rem}}
 [data-testid="stSidebar"] [class*="st-key-pin-chat-"] button:hover,[data-testid="stSidebar"] [class*="st-key-options-chat-"] button:hover{{background:#1e293b!important;color:#fff!important}}
