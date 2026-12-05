@@ -153,12 +153,12 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stSidebar"],[data-testid="stExpander"],[data-testid="stChatMessage"],[data-testid="stChatInput"],[data-testid="stFileUploaderDropzone"],[data-testid="stMarkdownContainer"] *,[data-testid="stCaptionContainer"] *,[role="status"],[role="status"] *,[role="alert"],[role="alert"] *,button,input,textarea{{transition:background-color 220ms ease,color 220ms ease,border-color 220ms ease,box-shadow 220ms ease}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{{background:{background};color:{text_color}}}
 html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto;overflow-x:hidden}}
-.stMain,[data-testid="stAppScrollToBottomContainer"]{{height:100vh;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:auto;scroll-behavior:smooth;touch-action:pan-y}}
-[data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;min-height:100%;padding:1.5rem clamp(1rem,3vw,3rem) 9rem;color:{text_color}}}
+.stMain,[data-testid="stAppScrollToBottomContainer"]{{height:100vh;min-height:100vh;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:auto;scroll-behavior:smooth;scroll-padding-bottom:12rem;touch-action:pan-y}}
+[data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;min-height:100%;padding:1.5rem clamp(1rem,3vw,3rem) 12rem;color:{text_color}}}
 [data-testid="stHeader"]{{background:transparent}}
 [data-testid="stToolbarActions"]{{display:none!important}}
-.st-key-history-storage-bridge{{position:absolute!important;width:0!important;height:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}}
-.st-key-history-storage-bridge iframe{{width:0!important;height:0!important;border:0!important}}
+.st-key-history-storage-bridge{{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}}
+.st-key-history-storage-bridge iframe{{width:1px!important;height:1px!important;border:0!important}}
 [data-testid="stSidebar"]{{background:{sidebar_background}}}
 [data-testid="stSidebar"] *{{color:{sidebar_text}}}
 [data-testid="stFileUploaderDropzone"]{{background:{surface}!important;border:1.5px dashed {widget_border}!important;border-radius:16px!important;padding:1.1rem!important;transition:border-color .15s ease,background .15s ease}}
@@ -261,7 +261,7 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
 .workflow-progress-title{{font-size:.78rem;color:{muted};font-weight:700;margin-bottom:.35rem}}
 .workflow-step{{font-size:.8rem;line-height:1.4;color:{text_color};overflow-wrap:anywhere}}
 @media(max-width:900px){{
-  [data-testid="stMainBlockContainer"]{{padding:1.1rem 1rem 8rem}}
+  [data-testid="stMainBlockContainer"]{{padding:1.1rem 1rem 12rem}}
   .hero{{padding:1.5rem}}
   .hero h1{{font-size:1.8rem}}
   .welcome{{margin:8vh auto 1.5rem}}
@@ -269,7 +269,7 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
   [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{{min-width:calc(50% - .5rem)!important;flex:1 1 calc(50% - .5rem)!important}}
 }}
 @media(max-width:600px){{
-  [data-testid="stMainBlockContainer"]{{padding:.8rem .75rem 7rem}}
+  [data-testid="stMainBlockContainer"]{{padding:.8rem .75rem calc(12rem + env(safe-area-inset-bottom))}}
   .stChatFloatingInputContainer{{padding:.65rem .75rem calc(.75rem + env(safe-area-inset-bottom))!important}}
   [data-testid="stChatInput"]{{gap:.35rem;padding:.3rem .4rem .3rem .85rem!important;border-radius:21px!important}}
   [data-testid="stChatInput"] textarea{{height:40px!important;min-height:40px!important;padding:.3rem .1rem!important;font-size:.94rem!important}}
@@ -296,7 +296,7 @@ with st.container(key="history-storage-bridge"):
     browser_storage = LocalStorage(key="executive-ai-copilot-storage-init")
 
 stored_history = browser_storage.getItem("executive_ai_copilot_history_v1")
-if not st.session_state.get("history_restored"):
+if not st.session_state.get("history_restored") and stored_history is not None:
     try:
         restored = json.loads(stored_history) if isinstance(stored_history, str) and stored_history else {}
         if isinstance(restored, dict) and isinstance(restored.get("conversations"), list):
@@ -560,6 +560,7 @@ question = st.chat_input("Ask a question about your documents…", disabled=not 
 question = question or st.session_state.pop("pending_question", None)
 if question:
     st.session_state.messages.append({"role": "user", "content": question})
+    save_current_conversation()
     with st.container(key=f"chat-user-{message_direction(question)}-pending"):
         st.markdown(question)
     try:
