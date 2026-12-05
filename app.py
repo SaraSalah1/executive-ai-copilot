@@ -170,10 +170,10 @@ html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto
 [data-testid="stBottom"]{{position:fixed!important;bottom:0!important;z-index:120!important;width:100%;pointer-events:none;background:transparent!important}}
 [data-testid="stBottom"] [data-testid="stBottomBlockContainer"]{{pointer-events:none}}
 .stChatFloatingInputContainer{{position:relative!important;inset:auto!important;width:100%;z-index:121!important;pointer-events:auto;padding:.7rem max(1rem,calc((100vw - 820px)/2)) 1rem!important;background:linear-gradient(180deg,transparent 0%,{background} 28%)!important}}
-[data-testid="stChatInput"]{{display:flex;align-items:center;gap:.4rem;width:min(100%,700px);margin:0 auto!important;padding:.32rem .45rem .32rem .9rem!important;border:1px solid {widget_border}!important;border-radius:22px!important;background:{surface}!important;box-shadow:0 8px 28px #0f172a22;transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}}
+[data-testid="stChatInput"]{{display:flex;flex-direction:row!important;align-items:stretch!important;gap:.4rem;width:min(100%,700px);margin:0 auto!important;padding:.32rem .45rem .32rem .9rem!important;border:1px solid {widget_border}!important;border-radius:22px!important;background:{surface}!important;box-shadow:0 8px 28px #0f172a22;transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}}\n[data-testid="stChatInput"] > div{{display:flex!important;flex:1 1 auto!important;flex-direction:row!important;align-items:flex-end!important;gap:.35rem;width:100%!important;min-width:0!important}}\n[data-testid="stChatInput"] > div > div:first-child{{flex:1 1 auto!important;width:auto!important;min-width:0!important}}\n[data-testid="stChatInput"] > div > div:first-child > div:first-child{{width:100%!important;min-width:0!important}}\n[data-testid="stChatInput"] > div > div:last-child{{flex:0 0 auto!important}}
 [data-testid="stChatInput"]:focus-within{{border-color:{accent}!important;box-shadow:0 0 0 3px {accent}2a,0 10px 30px #0f172a1c}}
 [data-testid="stChatInput"] > div,[data-testid="stChatInput"] [data-baseweb="textarea"],[data-testid="stChatInput"] [data-baseweb="textarea"] > div{{background:transparent!important;border:0!important;box-shadow:none!important}}
-[data-testid="stChatInput"] textarea{{min-height:40px!important;max-height:160px!important;padding:.55rem .1rem!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:{text_color}!important;font-family:inherit!important;font-size:.96rem!important;line-height:1.45!important;resize:none!important;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start}}
+[data-testid="stChatInput"] textarea{{height:40px!important;min-height:40px!important;max-height:160px!important;padding:.3rem .1rem!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:{text_color}!important;font-family:inherit!important;font-size:.96rem!important;line-height:1.45!important;resize:none!important;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start}}
 [data-testid="stChatInput"] textarea::placeholder{{color:{muted}!important;opacity:1!important}}
 [data-testid="stChatInput"] textarea:disabled{{background:transparent!important;color:{muted}!important;-webkit-text-fill-color:{muted}!important;opacity:1!important}}
 [data-testid="stChatInput"] textarea:disabled::placeholder{{color:{muted}!important;opacity:1!important}}
@@ -256,8 +256,8 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
 @media(max-width:600px){{
   [data-testid="stMainBlockContainer"]{{padding:.8rem .75rem 7rem}}
   .stChatFloatingInputContainer{{padding:.65rem .75rem calc(.75rem + env(safe-area-inset-bottom))!important}}
-  [data-testid="stChatInput"]{{gap:.35rem;padding:.35rem .4rem .35rem .85rem!important;border-radius:21px!important}}
-  [data-testid="stChatInput"] textarea{{min-height:42px!important;padding:.58rem .1rem!important;font-size:.94rem!important}}
+  [data-testid="stChatInput"]{{gap:.35rem;padding:.3rem .4rem .3rem .85rem!important;border-radius:21px!important}}
+  [data-testid="stChatInput"] textarea{{height:40px!important;min-height:40px!important;padding:.3rem .1rem!important;font-size:.94rem!important}}
   [data-testid="stChatInput"] button{{flex-basis:38px;width:38px;height:38px;min-width:38px}}
   .crumb{{margin:.15rem 0 1rem}}
   .hero{{padding:1.15rem;border-radius:14px;margin:.2rem 0 1rem}}
