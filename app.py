@@ -104,6 +104,8 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stMarkdownContainer"] p,[data-testid="stMarkdownContainer"] li{{color:{text_color}}}
 [data-testid="stAlert"] [data-testid="stMarkdownContainer"] p{{color:{text_color}}}
 [data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] *{{color:{muted}!important;opacity:1!important}}
+[data-testid="stToggle"]{{background:{surface};border:1px solid {border};border-radius:12px;padding:.3rem .7rem}}
+[data-testid="stToggle"] label,[data-testid="stToggle"] label p{{color:{text_color}!important;font-weight:600}}
 a{{color:{accent}}}
 .brand{{font-weight:800;line-height:1.2;font-size:1.04rem;letter-spacing:.02em;margin:.35rem 0 1rem}}
 .brand span{{color:#93c5fd}}.crumb{{font-size:.83rem;color:{muted};margin:.25rem 0 1.4rem}}
@@ -240,11 +242,14 @@ with st.sidebar:
                             st.session_state.messages = []
                             st.session_state.latest_result = None
                         st.rerun()
-    st.toggle("Dark mode", key="dark_mode")
 
 has_documents = bool(available_pdfs())
 has_index = indexed_chunk_count() > 0
 files = available_pdfs()
+
+theme_spacer, theme_control = st.columns([5, 1])
+with theme_control:
+    st.toggle("Dark mode", key="dark_mode")
 
 if not st.session_state.messages:
     st.markdown("<div class='welcome'><h1 style='color:" + text_color + "'>What would you like to know?</h1><p style='color:" + muted + "'>Ask a question about your documents and get an answer with sources you can check.</p></div>", unsafe_allow_html=True)
