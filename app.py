@@ -126,9 +126,9 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stElementToolbar"],[data-testid="stHeaderActionElements"]{{display:none!important}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stSidebar"],[data-testid="stExpander"],[data-testid="stChatMessage"],[data-testid="stChatInput"],[data-testid="stFileUploaderDropzone"],[data-testid="stMarkdownContainer"] *,[data-testid="stCaptionContainer"] *,[role="status"],[role="status"] *,[role="alert"],[role="alert"] *,button,input,textarea{{transition:background-color 220ms ease,color 220ms ease,border-color 220ms ease,box-shadow 220ms ease}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{{background:{background};color:{text_color}}}
-[data-testid="stAppViewContainer"]{{overflow:hidden}}
-[data-testid="stMain"]{{height:100vh;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:contain;scroll-behavior:smooth}}
-[data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;min-height:100%;padding:1.5rem clamp(1rem,3vw,3rem) 9rem;color:{text_color}}}
+html,body,.stApp,[data-testid="stAppViewContainer"]{{height:100%;overflow:hidden}}
+[data-testid="stMain"]{{height:100vh;min-height:0;overflow:hidden!important;overscroll-behavior:none}}
+[data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;height:100%;min-height:0;overflow:hidden;padding:1.5rem clamp(1rem,3vw,3rem) 6.5rem;color:{text_color}}}
 [data-testid="stHeader"]{{background:transparent}}
 [data-testid="stToolbarActions"]{{display:none!important}}
 [data-testid="stSidebar"]{{background:#0f172a}}
@@ -188,6 +188,8 @@ a{{color:{accent}}}
 .welcome{{max-width:720px;margin:12vh auto 2rem;text-align:center;position:relative}}
 .welcome h1{{font-size:clamp(2rem,4vw,2.65rem);font-weight:750;letter-spacing:-.045em;line-height:1.14;margin:0 0 .8rem}}
 .welcome p{{font-size:1.02rem;line-height:1.5}}
+.st-key-chat-transcript{{height:calc(100vh - 250px);max-height:calc(100vh - 250px);min-height:180px;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:contain;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:{widget_border} transparent;padding:.1rem .5rem .6rem 0}}
+.st-key-chat-transcript>div{{height:100%;min-height:0}}
 .hero{{padding:2rem 2.2rem;border-radius:18px;color:white;background:#101827;margin:.3rem 0 1.35rem}}
 .hero h1{{font-size:2.15rem;font-weight:800;color:white;margin:0 0 .5rem}}.hero p{{color:#dbe4f0;font-size:1.02rem;margin:0;max-width:820px}}
 .eyebrow{{color:{accent};text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;font-weight:800;margin-bottom:.45rem}}
@@ -220,6 +222,7 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
   .hero{{padding:1.5rem}}
   .hero h1{{font-size:1.8rem}}
   .welcome{{margin:8vh auto 1.5rem}}
+  .st-key-chat-transcript{{height:calc(100dvh - 250px);max-height:calc(100dvh - 250px)}}
   [data-testid="stHorizontalBlock"]{{flex-wrap:wrap;gap:.75rem}}
   [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{{min-width:calc(50% - .5rem)!important;flex:1 1 calc(50% - .5rem)!important}}
 }}
@@ -231,6 +234,7 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
   .hero p{{font-size:.94rem}}
   .welcome h1{{font-size:1.75rem;letter-spacing:-.035em}}
   .welcome p{{font-size:.94rem}}
+  .st-key-chat-transcript{{height:calc(100dvh - 255px);max-height:calc(100dvh - 255px);min-height:150px;padding-right:.2rem}}
   h1{{font-size:1.55rem!important;line-height:1.2!important}}
   h2{{font-size:1.25rem!important}}
   [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{{min-width:100%!important;flex:1 1 100%!important;width:100%!important}}
@@ -461,8 +465,9 @@ elif not st.session_state.messages:
                 st.session_state.pending_question = prompt
                 st.rerun()
 else:
-    for index, message in enumerate(st.session_state.messages):
-        render_message(message, index)
+    with st.container(key="chat-transcript"):
+        for index, message in enumerate(st.session_state.messages):
+            render_message(message, index)
 
 question = st.chat_input("Ask a question about your documents…", disabled=not (has_documents and has_index))
 question = question or st.session_state.pop("pending_question", None)
