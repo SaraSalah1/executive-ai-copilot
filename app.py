@@ -114,11 +114,39 @@ def message_direction(text: str) -> str:
     ) else "ltr"
 
 
+def workflow_markup(workflow: list[dict[str, str]]) -> str:
+    if not workflow:
+        return ""
+    rows = []
+    for step in workflow:
+        status = str(step.get("status", "pending"))
+        icon = "✓" if status == "complete" else "…" if status in {"working", "reviewing"} else "·" if status in {"pending", "not run"} else "!"
+        rows.append(
+            "<div class='workflow-step'>"
+            f"<span class='workflow-icon'>{icon}</span> "
+            f"<strong>{html.escape(str(step.get('agent', 'Agent')))}</strong> "
+            f"<span>{html.escape(status.replace('_', ' ').capitalize())}</span>"
+            "</div>"
+        )
+    return "<div class='workflow-progress'><div class='workflow-progress-title'>Agent workflow</div>" + "".join(rows) + "</div>"
+
+
+def render_workflow(workflow: list[dict[str, str]], placeholder=None) -> None:
+    markup = workflow_markup(workflow)
+    if markup:
+        if placeholder is None:
+            st.markdown(markup, unsafe_allow_html=True)
+        else:
+            placeholder.markdown(markup, unsafe_allow_html=True)
+
+
 def render_message(message: dict, index: str | int) -> None:
     role = message["role"]
     direction = message_direction(message["content"])
     with st.container(key=f"chat-{role}-{direction}-{index}"):
         st.markdown(message["content"])
+        if role == "assistant":
+            render_workflow(message.get("workflow", []))
         if role == "assistant" and message.get("sources"):
             with st.expander(f"Sources · {len(message['sources'])}"):
                 for source in message["sources"]:
@@ -202,6 +230,11 @@ html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto
 [data-testid="stExpander"],[data-testid="stExpander"] details,[data-testid="stExpander"] summary,[data-testid="stExpander"] [data-testid="stExpanderDetails"]{{background:{surface}!important;border-color:{border}!important;color:{text_color}!important}}
 [data-testid="stExpander"] summary *{{color:{text_color}!important}}
 [data-testid="stExpander"] summary:hover{{background:{subtle}!important}}
+[data-testid="stPopoverBody"],div[data-baseweb="popover"]>div{{background:{surface}!important;border:1px solid {border}!important;color:{text_color}!important}}
+[data-testid="stPopoverBody"] *{{color:{text_color}!important}}
+[data-testid="stPopoverBody"] input,[data-testid="stPopoverBody"] textarea,[data-testid="stPopoverBody"] [data-baseweb="select"]>div{{background:{input_background}!important;color:{text_color}!important;border-color:{widget_border}!important}}
+[data-testid="stPopoverBody"] [data-testid="stCaptionContainer"],[data-testid="stPopoverBody"] [data-testid="stCaptionContainer"] *{{color:{muted}!important}}
+[data-testid="stPopoverBody"] button{{background:{surface}!important;color:{text_color}!important;border-color:{widget_border}!important}}
 [data-testid="stAlert"]{{background:{subtle}!important;border-color:{border}!important;color:{text_color}!important}}
 [data-testid="stAlert"] *{{color:{text_color}!important}}
 [role="status"],[role="alert"]{{background:{subtle}!important;border-color:{border}!important;color:{text_color}!important}}
@@ -270,6 +303,7 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
 .workflow-progress{{padding:.65rem .8rem;border:1px solid {border};border-radius:12px;background:{surface};margin:.5rem 0}}
 .workflow-progress-title{{font-size:.78rem;color:{muted};font-weight:700;margin-bottom:.35rem}}
 .workflow-step{{font-size:.8rem;line-height:1.4;color:{text_color};overflow-wrap:anywhere}}
+.workflow-icon{{display:inline-block;width:1.2rem;font-weight:800;color:{accent}}}
 .app-footer{{max-width:820px;margin:2rem auto 1rem;padding:1rem 0 0;border-top:1px solid {border};color:{muted};font-size:.78rem;text-align:center}}
 @media(max-width:900px){{
   [data-testid="stMainBlockContainer"]{{padding:1.1rem 1rem 12rem}}
@@ -351,8 +385,8 @@ def available_pdfs() -> list[Path]:
 def vector_store(session_id: str):
     # New extractor version intentionally rebuilds older indexes so repaired OCR
     # passages replace any previously stored broken Arabic text.
-    index_dir = PDF_DIR.parent / "session_chroma_v2" / session_id
-    return get_vector_store(persist_directory=index_dir, collection_name=f"exec-{session_id}-v2")
+    index_dir = PDF_DIR.parent / "session_chroma_v3" / session_id
+    return get_vector_store(persist_directory=index_dir, collection_name=f"exec-{session_id}-v3")
 
 
 def indexed_chunk_count() -> int:
@@ -551,19 +585,6 @@ with st.expander(f"Your documents ({len(files)})", expanded=not bool(files)):
             names = "".join(f"<div>{html.escape(file.name)}</div>" for file in files)
             st.markdown(f"<div class='upload-file-list'>{names}</div>", unsafe_allow_html=True)
 
-if has_documents or uploads:
-    st.caption("Try asking")
-    suggestions = [
-        "What are the main risks?",
-        "Compare the main themes",
-    ]
-    prompt_cols = st.columns(len(suggestions))
-    for idx, (col, prompt) in enumerate(zip(prompt_cols, suggestions)):
-        with col:
-            if st.button(prompt, key=f"prompt-{idx}", use_container_width=True):
-                st.session_state.pending_question = prompt
-                st.rerun()
-
 if has_documents and not has_index:
     st.info("Your documents need to be prepared before you can ask questions.")
 elif st.session_state.messages:
@@ -587,15 +608,45 @@ if question:
         st.rerun()
     with st.container(key=f"chat-user-{message_direction(question)}-pending"):
         st.markdown(question)
+    initial_workflow = [
+        {"agent": "Research Agent", "status": "working"},
+        {"agent": "Analysis Agent", "status": "pending"},
+        {"agent": "Review Agent", "status": "pending"},
+    ]
+    st.session_state.active_workflow = [dict(step) for step in initial_workflow]
+    workflow_placeholder = st.empty()
+    render_workflow(initial_workflow, workflow_placeholder)
+
+    def update_workflow(node_name: str, node_result: dict) -> None:
+        updated = node_result.get("workflow")
+        if not updated:
+            return
+        workflow = [dict(step) for step in updated]
+        next_agent = {"research": "Analysis Agent", "analysis": "Review Agent"}.get(node_name)
+        if next_agent:
+            for step in workflow:
+                if step.get("agent") == next_agent and step.get("status") in {"pending", "reviewing"}:
+                    step["status"] = "working"
+        st.session_state.active_workflow = workflow
+        render_workflow(workflow, workflow_placeholder)
+
     try:
         with st.spinner("Reviewing your documents…"):
             result = answer_question(
                 question,
                 store=vector_store(st.session_state.session_id),
                 api_key=GROQ_API_KEY_FOR_APP,
+                on_update=update_workflow,
             )
     except Exception:
-        result = {"answer": "I couldn't create an answer right now. Please try again.", "status": "error", "sources": [], "workflow": []}
+        failed_workflow = [dict(step) for step in st.session_state.get("active_workflow", initial_workflow)]
+        for step in failed_workflow:
+            if step.get("status") == "working":
+                step["status"] = "unavailable"
+            elif step.get("status") == "pending":
+                step["status"] = "not run"
+        result = {"answer": "I couldn't create an answer right now. Please try again.", "status": "error", "sources": [], "workflow": failed_workflow}
+    workflow_placeholder.empty()
     status_labels = {
         "reviewed": ("Sources checked", "ok"),
         "unverified": ("Review answer", "warn"),
@@ -610,12 +661,13 @@ if question:
     with st.container(key=f"chat-assistant-{message_direction(result['answer'])}-pending"):
         st.markdown(f"<span class='{cls}'>● {label}</span>", unsafe_allow_html=True)
         st.markdown(result["answer"])
+        render_workflow(result.get("workflow", []))
         if result.get("sources"):
             with st.expander(f"Sources · {len(result['sources'])}"):
                 for source in result["sources"]:
                     st.markdown(f"**[{source['id']}] {source['source']} · page {source['page']}**")
                     render_source_excerpt(source["excerpt"])
-    st.session_state.messages.append({"role": "assistant", "content": result["answer"], "sources": result.get("sources", [])})
+    st.session_state.messages.append({"role": "assistant", "content": result["answer"], "sources": result.get("sources", []), "workflow": result.get("workflow", [])})
     st.session_state.latest_result = result
     save_current_conversation()
     st.rerun()
