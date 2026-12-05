@@ -66,7 +66,7 @@ def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotStat
         workflow[2]["status"] = "not run"
         if state.get("indexed_count", 0) == 0:
             return {
-                "answer": "A PDF is available, but no passages are indexed yet. Open Knowledge Base and click **Index / refresh knowledge base**. Then retry your question.",
+                "answer": "No document passages are indexed yet. Open Knowledge Base, upload a PDF, and click **Index / refresh knowledge base**. Then retry your question.",
                 "status": "empty_index",
                 "workflow": workflow,
             }
