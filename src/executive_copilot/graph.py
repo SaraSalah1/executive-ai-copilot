@@ -101,6 +101,14 @@ def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotStat
             "status": "evidence_preview",
             "workflow": workflow,
         }
+    if not api_key.isascii() or not api_key.isprintable():
+        workflow[1]["status"] = "invalid key characters"
+        workflow[2]["status"] = "not run"
+        return {
+            "answer": "The Groq API key contains unsupported characters. Clear the key field and paste your key again as plain text, without quotes or spaces.",
+            "status": "invalid_api_key",
+            "workflow": workflow,
+        }
 
     context = "\n\n".join(
         f"[{source['id']}] {source['source']}, page {source['page']}\n{source['excerpt']}"
@@ -115,10 +123,17 @@ def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotStat
             prompt.format_messages(question=state["question"], context=context)
         )
     except Exception as exc:
-        workflow[1]["status"] = "API unavailable"
+        workflow[1]["status"] = "request encoding error" if isinstance(exc, UnicodeEncodeError) else "API unavailable"
         workflow[2]["status"] = "not run"
+        if isinstance(exc, UnicodeEncodeError):
+            answer = (
+                "The request could not encode some text sent to Groq. Clear and re-enter your API key as plain text. "
+                "If it still fails, re-upload and re-index the PDF, then retry."
+            )
+        else:
+            answer = f"The Analysis Agent could not reach the answer service ({type(exc).__name__}). Please retry in a moment."
         return {
-            "answer": f"The Analysis Agent could not reach the answer service ({type(exc).__name__}). Please retry in a moment.",
+            "answer": answer,
             "status": "error",
             "workflow": workflow,
         }
