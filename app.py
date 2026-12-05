@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from uuid import uuid4
 
 import streamlit as st
 from pypdf import PdfReader
@@ -14,6 +15,8 @@ st.set_page_config(page_title="Executive AI Copilot", page_icon="◈", layout="w
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
+if "session_id" not in st.session_state:
+    st.session_state.session_id = uuid4().hex
 if "user_groq_api_key" not in st.session_state:
     # Local VS Code demo convenience. On Streamlit Cloud, leave GROQ_API_KEY
     # unset so visitors can supply their own key for their own session.
@@ -84,21 +87,35 @@ def local_pdfs() -> list[Path]:
     return sorted(PDF_DIR.glob("*.pdf"))
 
 
+def session_upload_dir() -> Path:
+    upload_dir = PDF_DIR.parent / "uploads" / st.session_state.session_id
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    return upload_dir
+
+
+def session_pdfs() -> list[Path]:
+    return sorted(session_upload_dir().glob("*.pdf"))
+
+
+def available_pdfs() -> list[Path]:
+    return local_pdfs() + session_pdfs()
+
+
 @st.cache_resource(show_spinner=False)
-def vector_store():
-    return get_vector_store()
+def vector_store(session_id: str):
+    index_dir = PDF_DIR.parent / "session_chroma" / session_id
+    return get_vector_store(persist_directory=index_dir, collection_name=f"exec-{session_id}")
 
 
 def index_documents(uploads=None) -> tuple[int, int]:
     if uploads:
-        PDF_DIR.mkdir(parents=True, exist_ok=True)
         for upload in uploads:
             safe_name = Path(upload.name).name
-            (PDF_DIR / safe_name).write_bytes(upload.getvalue())
-    paths = local_pdfs()
+            (session_upload_dir() / safe_name).write_bytes(upload.getvalue())
+    paths = available_pdfs()
     if not paths:
         return 0, 0
-    count = ingest_pdfs(paths, store=vector_store())
+    count = ingest_pdfs(paths, store=vector_store(st.session_state.session_id))
     return count, len(paths)
 
 
@@ -144,7 +161,7 @@ with st.sidebar:
         placeholder="gsk_…",
     )
     st.caption("Your key is sent to Groq to generate answers and is not stored by this app.")
-    st.caption(f"{len(local_pdfs())} approved PDF(s) available")
+    st.caption(f"{len(available_pdfs())} PDF(s) available in this session")
     has_api_key = bool(st.session_state.get("user_groq_api_key", "").strip())
     st.caption("Your Groq key is ready" if has_api_key else "Add your Groq key to generate answers")
     st.toggle("Dark mode", key="dark_mode")
@@ -166,7 +183,7 @@ if page == "Overview":
     with c: st.markdown("<div class='tile-blue'><div class='tile-title'>Honest about limits</div><div class='tile-copy'>Say when the documents do not contain the answer.</div></div>", unsafe_allow_html=True)
     st.write("")
     x, y, z = st.columns(3)
-    with x: metric_tile("Knowledge base", f"{len(local_pdfs())} PDFs", "Local source documents")
+    with x: metric_tile("Knowledge base", f"{len(available_pdfs())} PDFs", "Available to this session")
     with y: metric_tile("Answer engine", "Groq" if has_api_key else "Your key needed", "Model-generated answers" if has_api_key else "Add your Groq key in the sidebar")
     with z: metric_tile("Vector index", "Chroma", "Local document retrieval")
     st.caption("AI-assisted insights. Human-led decisions.")
@@ -207,7 +224,7 @@ elif page == "AI Copilot":
                 with st.spinner("Researching approved documents, analyzing evidence, and reviewing citations…"):
                     result = answer_question(
                         question,
-                        store=vector_store(),
+                        store=vector_store(st.session_state.session_id),
                         api_key=st.session_state.get("user_groq_api_key", ""),
                         on_update=lambda _node, update: render_workflow_progress(
                             live_progress, update.get("workflow", [])
@@ -255,11 +272,11 @@ elif page == "Knowledge Base":
                 st.warning("Add approved PDF documents first.")
         except Exception as exc:
             st.error(f"Indexing failed: {exc}")
-    files = local_pdfs()
+    files = available_pdfs()
     left, right = st.columns([1.15, 1])
     with left:
         st.markdown("### Approved knowledge base")
-        st.caption(f"{len(files)} PDF(s) available · local files are excluded from Git")
+        st.caption(f"{len(files)} PDF(s) available in this session · uploaded PDFs and indexes are isolated by browser session")
         if files:
             for file in files:
                 try:
@@ -300,7 +317,7 @@ elif page == "Agent Workflow":
                 with st.spinner("Running Research, Analysis, and Review in LangGraph…"):
                     result = answer_question(
                         workflow_question,
-                        store=vector_store(),
+                        store=vector_store(st.session_state.session_id),
                         api_key=st.session_state.get("user_groq_api_key", ""),
                         on_update=lambda _node, update: render_workflow_progress(
                             progress, update.get("workflow", [])
