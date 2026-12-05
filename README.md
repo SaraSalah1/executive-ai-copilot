@@ -56,7 +56,9 @@ The default `hashing` backend works offline and downloads no model. For stronger
 
 ## Deploy
 
-The app is deployed on Streamlit Community Cloud. To enable hosted answers, configure `GROQ_API_KEY` in the app's **Settings → Secrets**; never put the key in GitHub. The public demo uses that project-managed key, so visitors share its Groq quota. Questions and retrieved passages are sent to Groq. Uploaded PDFs and indexes are isolated by browser session; Cloud storage and chat history are temporary in this demo. Use only non-sensitive documents.
+**Current demo:** [Executive AI Copilot on Streamlit](https://executive-ai-copilot-demo.streamlit.app/). The repository also includes a Dockerfile and Render Blueprint so the app can be hosted on Render as a second option.
+
+To deploy on Render, create a **Blueprint** from this public repository and enter `GROQ_API_KEY` when Render requests the secret. The key belongs in Render's encrypted environment settings only; never commit it to GitHub. Visitors share the hosted service's Groq quota. Questions and retrieved passages are sent to Groq. The included free Render plan can sleep while idle and its local files are temporary, so uploaded PDFs, indexes, and chat data should be treated as ephemeral. Use only non-sensitive documents.
 
 ## Project scope
 
