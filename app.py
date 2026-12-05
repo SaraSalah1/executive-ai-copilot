@@ -512,22 +512,28 @@ with st.sidebar:
             dated_chats = [(item, chat_timestamp(item).date()) for item in st.session_state.conversations]
             earliest = min((day for _, day in dated_chats), default=date.today())
             latest = max((day for _, day in dated_chats), default=date.today())
-            date_range = st.date_input(
-                "Created between",
-                value=(earliest, max(latest, date.today())),
-                key="history-delete-range",
-            )
-            if isinstance(date_range, (tuple, list)) and len(date_range) >= 2:
-                start_date, end_date = date_range[0], date_range[-1]
-            elif isinstance(date_range, (tuple, list)) and date_range:
-                start_date = end_date = date_range[0]
-            else:
-                start_date = end_date = date_range
-            in_range = {
-                item["id"] for item, created_day in dated_chats
-                if start_date <= created_day <= end_date
-            }
-            st.caption(f"{len(in_range):,} chat(s) in this range")
+            date_fields = st.columns(2)
+            with date_fields[0]:
+                start_text = st.text_input(
+                    "From (YYYY-MM-DD)", value=earliest.isoformat(), key="history-start-date"
+                )
+            with date_fields[1]:
+                end_text = st.text_input(
+                    "To (YYYY-MM-DD)", value=max(latest, date.today()).isoformat(), key="history-end-date"
+                )
+            try:
+                start_date = date.fromisoformat(start_text.strip())
+                end_date = date.fromisoformat(end_text.strip())
+                if start_date > end_date:
+                    raise ValueError("The start date must be on or before the end date.")
+                in_range = {
+                    item["id"] for item, created_day in dated_chats
+                    if start_date <= created_day <= end_date
+                }
+                st.caption(f"{len(in_range):,} chat(s) in this range")
+            except ValueError:
+                in_range = set()
+                st.caption("Enter valid dates in YYYY-MM-DD format, with the start date first.")
             version = st.session_state.get("history_action_version", 0)
             if in_range:
                 confirm_range = st.checkbox("Confirm date-range deletion", key=f"confirm-range-{version}")
