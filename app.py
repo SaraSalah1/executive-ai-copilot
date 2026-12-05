@@ -99,6 +99,8 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stExpander"] summary:hover{{background:{subtle}!important}}
 [data-testid="stAlert"]{{background:{subtle}!important;border-color:{border}!important;color:{text_color}!important}}
 [data-testid="stAlert"] *{{color:{text_color}!important}}
+[role="status"],[role="alert"]{{background:{subtle}!important;border-color:{border}!important;color:{text_color}!important}}
+[role="status"] *,[role="alert"] *{{color:{text_color}!important}}
 [data-testid="stMarkdownContainer"] p,[data-testid="stMarkdownContainer"] li{{color:{text_color}}}
 [data-testid="stAlert"] [data-testid="stMarkdownContainer"] p{{color:{text_color}}}
 [data-testid="stCaptionContainer"],[data-testid="stCaptionContainer"] *{{color:{muted}!important;opacity:1!important}}
