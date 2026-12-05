@@ -14,6 +14,7 @@ from .settings import GROQ_MODEL, MIN_RELEVANCE_SCORE, TOP_K
 class CopilotState(TypedDict, total=False):
     question: str
     sources: list[dict[str, Any]]
+    indexed_count: int
     answer: str
     status: str
     workflow: list[dict[str, str]]
@@ -32,11 +33,23 @@ def _source_record(index: int, document, score: float) -> dict[str, Any]:
 
 
 def _research(state: CopilotState, *, store) -> CopilotState:
+    indexed_count = int(store._collection.count())
+    if not indexed_count:
+        return {
+            "sources": [],
+            "indexed_count": 0,
+            "workflow": [
+                {"agent": "Research Agent", "status": "no documents indexed"},
+                {"agent": "Analysis Agent", "status": "pending"},
+                {"agent": "Review Agent", "status": "pending"},
+            ],
+        }
     matches = store.similarity_search_with_relevance_scores(state["question"], k=TOP_K)
     relevant = [(doc, score) for doc, score in matches if float(score) >= MIN_RELEVANCE_SCORE]
     sources = [_source_record(i, doc, score) for i, (doc, score) in enumerate(relevant, start=1)]
     return {
         "sources": sources,
+        "indexed_count": indexed_count,
         "workflow": [
             {"agent": "Research Agent", "status": "complete" if sources else "insufficient evidence"},
             {"agent": "Analysis Agent", "status": "pending"},
@@ -51,6 +64,12 @@ def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotStat
     if not sources:
         workflow[1]["status"] = "not run"
         workflow[2]["status"] = "not run"
+        if state.get("indexed_count", 0) == 0:
+            return {
+                "answer": "A PDF is available, but no passages are indexed yet. Open Knowledge Base and click **Index / refresh knowledge base**. Then retry your question.",
+                "status": "empty_index",
+                "workflow": workflow,
+            }
         return {
             "answer": "I couldn't find enough relevant evidence in the indexed documents to answer that. Try a more specific question or add the document that contains the information.",
             "status": "insufficient_evidence",
