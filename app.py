@@ -83,6 +83,28 @@ def remove_conversations(conversation_ids: set[str]) -> None:
         st.session_state.conversation_id = uuid4().hex
         st.session_state.messages = []
         st.session_state.latest_result = None
+
+
+def message_direction(text: str) -> str:
+    return "rtl" if any(
+        ("\u0600" <= char <= "\u06ff")
+        or ("\u0750" <= char <= "\u08ff")
+        or ("\ufb50" <= char <= "\ufdff")
+        or ("\ufe70" <= char <= "\ufeff")
+        for char in text
+    ) else "ltr"
+
+
+def render_message(message: dict, index: str | int) -> None:
+    role = message["role"]
+    direction = message_direction(message["content"])
+    with st.container(key=f"chat-{role}-{direction}-{index}"):
+        st.markdown(message["content"])
+        if role == "assistant" and message.get("sources"):
+            with st.expander(f"Sources · {len(message['sources'])}"):
+                for source in message["sources"]:
+                    st.markdown(f"**[{source['id']}] {source['source']} · page {source['page']}**")
+                    st.write(source["excerpt"])
 dark = st.session_state.get("dark_mode", False)
 background = "#101827" if dark else "#f7f9fc"
 surface = "#1e293b" if dark else "#ffffff"
@@ -104,8 +126,9 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stElementToolbar"],[data-testid="stHeaderActionElements"]{{display:none!important}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"],[data-testid="stSidebar"],[data-testid="stExpander"],[data-testid="stChatMessage"],[data-testid="stChatInput"],[data-testid="stFileUploaderDropzone"],[data-testid="stMarkdownContainer"] *,[data-testid="stCaptionContainer"] *,[role="status"],[role="status"] *,[role="alert"],[role="alert"] *,button,input,textarea{{transition:background-color 220ms ease,color 220ms ease,border-color 220ms ease,box-shadow 220ms ease}}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{{background:{background};color:{text_color}}}
-[data-testid="stAppViewContainer"]{{overflow-x:hidden}}
-[data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;padding:1.5rem clamp(1rem,3vw,3rem) 3rem;color:{text_color}}}
+[data-testid="stAppViewContainer"]{{overflow:hidden}}
+[data-testid="stMain"]{{height:100vh;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:contain;scroll-behavior:smooth}}
+[data-testid="stMainBlockContainer"]{{width:100%;max-width:1100px;min-height:100%;padding:1.5rem clamp(1rem,3vw,3rem) 9rem;color:{text_color}}}
 [data-testid="stHeader"]{{background:transparent}}
 [data-testid="stToolbarActions"]{{display:none!important}}
 [data-testid="stSidebar"]{{background:#0f172a}}
@@ -120,6 +143,8 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stChatInput"] textarea{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stTextInput"] input::placeholder,[data-testid="stTextArea"] textarea::placeholder,[data-testid="stChatInput"] textarea::placeholder{{color:{muted};opacity:1}}
 [data-testid="stBottom"], [data-testid="stBottom"] > div, .stChatFloatingInputContainer{{background:{background}!important}}
+[data-testid="stBottom"]{{position:sticky!important;bottom:0;z-index:20}}
+.stChatFloatingInputContainer{{z-index:20!important;padding:1rem max(1rem,calc((100vw - 860px)/2)) 1.25rem!important;background:linear-gradient(180deg,transparent 0%,{background} 24%)!important}}
 [data-testid="stChatInput"], [data-testid="stChatInput"] > div, [data-testid="stChatInput"] [data-baseweb="textarea"], [data-testid="stChatInput"] [data-baseweb="textarea"] > div{{background:{surface}!important;border-color:{widget_border}}}
 [data-testid="stChatInput"] textarea{{background:{input_background}!important;color:{text_color}!important}}
 [data-testid="stChatInput"] textarea:disabled{{background:{subtle}!important;color:{muted}!important;-webkit-text-fill-color:{muted}!important;opacity:1!important}}
@@ -127,6 +152,8 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stChatInput"] button{{background:#2563eb!important;color:#fff!important;border:0}}
 [data-testid="stChatInput"] button:disabled{{background:{widget_border}!important;color:{text_color}!important;opacity:1!important}}
 [data-testid="stChatInput"] button:hover{{background:#1d4ed8!important;color:#fff!important}}
+[data-testid="stChatInput"]{{width:min(100%,820px);margin:0 auto!important;border-radius:18px!important;box-shadow:0 8px 30px #0f172a12}}
+[data-testid="stChatInput"] [data-baseweb="textarea"]{{border-radius:18px!important}}
 [data-testid="stSelectbox"] [data-baseweb="select"]>div,[data-testid="stMultiSelect"] [data-baseweb="select"]>div{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stExpander"],[data-testid="stExpander"] details,[data-testid="stExpander"] summary,[data-testid="stExpander"] [data-testid="stExpanderDetails"]{{background:{surface}!important;border-color:{border}!important;color:{text_color}!important}}
 [data-testid="stExpander"] summary *{{color:{text_color}!important}}
@@ -143,8 +170,7 @@ html,body,[class*="css"]{{font-family:Inter,Arial,sans-serif}}
 [data-testid="stToggle"] [role="switch"]{{background:#aab7c8!important}}
 [data-testid="stToggle"] [role="switch"][aria-checked="true"]{{background:#2563eb!important}}
 a{{color:{accent}}}
-.brand{{display:flex;align-items:center;gap:.7rem;margin:.45rem .1rem 1.25rem;line-height:1}}
-.brand-mark{{width:2.3rem;height:2.3rem;display:grid;place-items:center;flex:0 0 2.3rem;border-radius:.78rem;background:linear-gradient(145deg,#3b82f6,#1d4ed8);color:#fff;font-size:1.2rem;box-shadow:0 5px 14px #2563eb38}}
+.brand{{display:flex;align-items:center;margin:.45rem .1rem 1.25rem;line-height:1}}
 .brand-type{{display:flex;flex-direction:column;gap:.28rem;white-space:nowrap}}
 .brand-type strong{{font-size:.91rem;font-weight:800;letter-spacing:.115em;color:#f8fafc}}
 .brand-type span{{font-size:.69rem;font-weight:700;letter-spacing:.2em;color:#93c5fd}}
@@ -170,7 +196,13 @@ a{{color:{accent}}}
 .tile-title{{font-size:1rem;font-weight:700;margin-bottom:.3rem}}.tile-copy{{font-size:.87rem;color:{muted};line-height:1.45}}
 .stat{{font-size:1.15rem;font-weight:800;color:{text_color};margin-top:.25rem}}
 .status-ok{{color:{success};font-weight:700}}.status-warn{{color:{warning};font-weight:700}}
-div[data-testid="stChatMessage"]{{background:{surface};border:1px solid {border};border-radius:14px}}
+div[data-testid="stChatMessage"]{{background:transparent;border:0;border-radius:0;max-width:820px;margin:.5rem auto;padding:.4rem 0}}
+div[class*="st-key-chat-user-"]{{display:flex;flex-direction:column;align-items:flex-end;max-width:820px;margin:.6rem auto 1rem}}
+div[class*="st-key-chat-user-"] [data-testid="stMarkdownContainer"]{{width:fit-content;max-width:min(86%,680px);padding:.7rem 1rem;border:1px solid {border};border-radius:20px;background:{subtle};line-height:1.7;overflow-wrap:anywhere}}
+div[class*="st-key-chat-user-rtl-"] [data-testid="stMarkdownContainer"]{{direction:rtl;text-align:right}}
+div[class*="st-key-chat-assistant-"]{{max-width:820px;margin:.5rem auto 1.6rem;line-height:1.78;overflow-wrap:anywhere}}
+div[class*="st-key-chat-assistant-rtl-"]{{direction:rtl;text-align:right}}
+div[class*="st-key-chat-assistant-"] [data-testid="stMarkdownContainer"] p{{margin-bottom:.8rem}}
 div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb}}
 div.stButton>button{{border-radius:9px;background:{surface};border-color:{widget_border};color:{text_color}}}
 div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;color:#ffffff}}
@@ -184,7 +216,7 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
 .workflow-progress-title{{font-size:.78rem;color:{muted};font-weight:700;margin-bottom:.35rem}}
 .workflow-step{{font-size:.8rem;line-height:1.4;color:{text_color};overflow-wrap:anywhere}}
 @media(max-width:900px){{
-  [data-testid="stMainBlockContainer"]{{padding:1.1rem 1rem 2rem}}
+  [data-testid="stMainBlockContainer"]{{padding:1.1rem 1rem 8rem}}
   .hero{{padding:1.5rem}}
   .hero h1{{font-size:1.8rem}}
   .welcome{{margin:8vh auto 1.5rem}}
@@ -192,7 +224,7 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
   [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{{min-width:calc(50% - .5rem)!important;flex:1 1 calc(50% - .5rem)!important}}
 }}
 @media(max-width:600px){{
-  [data-testid="stMainBlockContainer"]{{padding:.8rem .75rem 1.5rem}}
+  [data-testid="stMainBlockContainer"]{{padding:.8rem .75rem 7rem}}
   .crumb{{margin:.15rem 0 1rem}}
   .hero{{padding:1.15rem;border-radius:14px;margin:.2rem 0 1rem}}
   .hero h1{{font-size:1.45rem;line-height:1.2}}
@@ -202,7 +234,8 @@ div.stButton>button[kind="primary"]{{background:#2563eb;border-color:#2563eb;col
   h1{{font-size:1.55rem!important;line-height:1.2!important}}
   h2{{font-size:1.25rem!important}}
   [data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{{min-width:100%!important;flex:1 1 100%!important;width:100%!important}}
-  div[data-testid="stChatMessage"]{{padding:.65rem;border-radius:11px}}
+  div[class*="st-key-chat-user-"],div[class*="st-key-chat-assistant-"]{{max-width:100%;margin:.4rem auto .9rem}}
+  div[class*="st-key-chat-user-"] [data-testid="stMarkdownContainer"]{{max-width:92%;padding:.65rem .85rem}}
   [data-testid="stSidebar"] [data-testid="stRadio"] label{{padding:.35rem 0}}
   .tile,.tile-blue{{padding:.85rem;min-height:0}}
   .workflow-step{{font-size:.76rem}}
@@ -265,7 +298,7 @@ def index_documents(uploads=None, on_progress=None) -> tuple[int, int, list[str]
 
 
 with st.sidebar:
-    st.markdown("<div class='brand'><span class='brand-mark'>✦</span><span class='brand-type'><strong>EXECUTIVE</strong><span>AI COPILOT</span></span></div>", unsafe_allow_html=True)
+    st.markdown("<div class='brand'><span class='brand-type'><strong>EXECUTIVE</strong><span>AI COPILOT</span></span></div>", unsafe_allow_html=True)
     if st.button("＋ New chat", type="primary", use_container_width=True):
         save_current_conversation()
         st.session_state.conversation_id = uuid4().hex
@@ -428,49 +461,42 @@ elif not st.session_state.messages:
                 st.session_state.pending_question = prompt
                 st.rerun()
 else:
-    for message in st.session_state.messages:
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
-            if message["role"] == "assistant" and message.get("sources"):
-                with st.expander(f"Sources · {len(message['sources'])}"):
-                    for source in message["sources"]:
-                        st.markdown(f"**[{source['id']}] {source['source']} · page {source['page']}**")
-                        st.write(source["excerpt"])
+    for index, message in enumerate(st.session_state.messages):
+        render_message(message, index)
 
 question = st.chat_input("Ask a question about your documents…", disabled=not (has_documents and has_index))
 question = question or st.session_state.pop("pending_question", None)
 if question:
     st.session_state.messages.append({"role": "user", "content": question})
-    with st.chat_message("user"):
+    with st.container(key=f"chat-user-{message_direction(question)}-pending"):
         st.markdown(question)
-    with st.chat_message("assistant"):
-        try:
-            with st.spinner("Reviewing your documents…"):
-                result = answer_question(
-                    question,
-                    store=vector_store(st.session_state.session_id),
-                    api_key=GROQ_API_KEY_FOR_APP,
-                )
-        except Exception:
-            result = {"answer": "I couldn't create an answer right now. Please try again.", "status": "error", "sources": [], "workflow": []}
-        status_labels = {
-            "reviewed": ("Sources checked", "ok"),
-            "unverified": ("Review answer", "warn"),
-            "evidence_preview": ("Review sources", "warn"),
-            "insufficient_evidence": ("Not enough information", "warn"),
-            "empty_index": ("Add documents", "warn"),
-            "invalid_api_key": ("Service unavailable", "warn"),
-            "error": ("Please retry", "warn"),
-        }
-        label, kind = status_labels.get(result["status"], ("Review answer", "warn"))
-        cls = "status-ok" if kind == "ok" else "status-warn"
+    try:
+        with st.spinner("Reviewing your documents…"):
+            result = answer_question(
+                question,
+                store=vector_store(st.session_state.session_id),
+                api_key=GROQ_API_KEY_FOR_APP,
+            )
+    except Exception:
+        result = {"answer": "I couldn't create an answer right now. Please try again.", "status": "error", "sources": [], "workflow": []}
+    status_labels = {
+        "reviewed": ("Sources checked", "ok"),
+        "unverified": ("Review answer", "warn"),
+        "evidence_preview": ("Review sources", "warn"),
+        "insufficient_evidence": ("Not enough information", "warn"),
+        "empty_index": ("Add documents", "warn"),
+        "invalid_api_key": ("Service unavailable", "warn"),
+        "error": ("Please retry", "warn"),
+    }
+    label, kind = status_labels.get(result["status"], ("Review answer", "warn"))
+    cls = "status-ok" if kind == "ok" else "status-warn"
+    with st.container(key=f"chat-assistant-{message_direction(result['answer'])}-pending"):
         st.markdown(f"<span class='{cls}'>● {label}</span>", unsafe_allow_html=True)
-        st.markdown("#### Answer")
         st.markdown(result["answer"])
         if result.get("sources"):
-            st.markdown("#### Sources")
-            for source in result["sources"]:
-                with st.expander(f"[{source['id']}] {source['source']} · p. {source['page']}"):
+            with st.expander(f"Sources · {len(result['sources'])}"):
+                for source in result["sources"]:
+                    st.markdown(f"**[{source['id']}] {source['source']} · page {source['page']}**")
                     st.write(source["excerpt"])
     st.session_state.messages.append({"role": "assistant", "content": result["answer"], "sources": result.get("sources", [])})
     st.session_state.latest_result = result
