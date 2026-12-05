@@ -171,9 +171,9 @@ html,body,.stApp,[data-testid="stAppViewContainer"]{{min-height:100%;height:auto
 [data-testid="stFileUploader"] small,[data-testid="stFileUploader"] p{{color:{muted}!important}}
 [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,[data-testid="stChatInput"] textarea{{background:{input_background};color:{text_color};border-color:{widget_border}}}
 [data-testid="stTextInput"] input::placeholder,[data-testid="stTextArea"] textarea::placeholder,[data-testid="stChatInput"] textarea::placeholder{{color:{muted};opacity:1}}
-[data-testid="stBottom"]{{position:fixed!important;bottom:0!important;z-index:120!important;width:100%;pointer-events:none;background:{background}!important}}
+[data-testid="stBottom"]{{position:fixed!important;bottom:0!important;z-index:120!important;width:100%;pointer-events:auto;background:{background}!important}}
 [data-testid="stBottom"] > div,[data-testid="stBottom"] [data-testid="stBottomBlockContainer"]{{background:{background}!important}}
-[data-testid="stBottom"] [data-testid="stBottomBlockContainer"]{{pointer-events:none}}
+[data-testid="stBottom"] [data-testid="stBottomBlockContainer"]{{pointer-events:auto}}
 .stChatFloatingInputContainer{{position:relative!important;inset:auto!important;width:100%;z-index:121!important;pointer-events:auto;padding:.7rem max(1rem,calc((100vw - 820px)/2)) 1rem!important;background:linear-gradient(180deg,transparent 0%,{background} 28%)!important}}
 [data-testid="stChatInput"]{{display:flex;align-items:stretch!important;gap:.4rem;width:min(100%,700px);margin:0 auto!important;padding:.32rem .45rem .32rem .9rem!important;border:1px solid {widget_border}!important;border-radius:22px!important;background:{surface}!important;box-shadow:0 8px 28px #0f172a22;transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease}}
 [data-testid="stChatInput"] > div{{width:100%!important;min-width:0!important}}
@@ -555,7 +555,7 @@ is_setup_guidance = bool(last_assistant_message.get("setup_prompt")) or any(
     phrase in last_assistant_text
     for phrase in ("add a pdf in your documents", "not ready to search yet", "your pdfs are not ready to search yet")
 )
-if has_documents and has_index and (not st.session_state.messages or is_setup_guidance):
+if has_documents and has_index:
     suggestions = [
         "Summarize the key findings",
         "What are the main risks?",
