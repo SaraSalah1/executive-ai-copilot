@@ -150,7 +150,7 @@ def render_message(message: dict, index: str | int) -> None:
     )
     if stale_source_text:
         with st.container(key=f"chat-stale-{index}"):
-            st.info("This saved answer contains text from an older, damaged PDF index. Open **Your documents**, choose **Prepare documents**, then ask again in a new chat.")
+            st.info("This saved answer contains text from an older, damaged PDF index. Re-upload the PDF under **Your documents**, choose **Add and prepare**, then ask again in a new chat.")
         return
     direction = message_direction(message["content"])
     with st.container(key=f"chat-{role}-{direction}-{index}"):
