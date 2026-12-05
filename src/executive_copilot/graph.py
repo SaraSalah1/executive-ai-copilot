@@ -37,7 +37,9 @@ def _is_document_overview_question(question: str) -> bool:
     return any(
         phrase in normalized
         for phrase in ("summar", "overview", "key insight", "main point", "talk about", "what is it about")
-    ) or ("explain" in normalized and "about" in normalized)
+    ) or any(phrase in question for phrase in ("لخص", "ملخص", "أهم النقاط", "اهم النقاط", "عن ماذا", "يتحدث عن")) or (
+        "explain" in normalized and "about" in normalized
+    )
 
 
 def _valid_utf8_text(value: str) -> str:
@@ -123,7 +125,7 @@ def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotStat
     ))
     question = _valid_utf8_text(state["question"])
     prompt = ChatPromptTemplate.from_messages([
-        ("system", "You are an executive knowledge assistant. Answer only from the supplied document passages. If they do not support an answer, say there is not enough evidence. Cite every factual claim using the passage number exactly, such as [1]. Never invent a source, page number, metric, or missing detail. Be concise and distinguish facts from uncertainty. Do not make decisions or perform actions."),
+        ("system", "You are an executive knowledge assistant. Answer in the same language as the user's question. Answer only from the supplied document passages. If they do not support an answer, say there is not enough evidence. Cite every factual claim using a passage number in square brackets exactly, such as [1] or [2, 3]. Do not use other citation styles. Never invent a source, page number, metric, or missing detail. Be concise and distinguish facts from uncertainty. Do not make decisions or perform actions."),
         ("human", "Question: {question}\n\nRetrieved passages:\n{context}"),
     ])
     try:
@@ -147,23 +149,51 @@ def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotStat
     return {"answer": str(response.content).strip(), "status": "generated", "workflow": workflow}
 
 
-def _review(state: CopilotState) -> CopilotState:
+def _review(state: CopilotState, *, api_key: str | None = None) -> CopilotState:
     workflow = list(state.get("workflow", []))
     if state.get("status") != "generated":
         return {"workflow": workflow}
     answer = state.get("answer", "")
     sources = state.get("sources", [])
     allowed = {str(source["id"]) for source in sources}
-    citation_groups = re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", answer)
+    citation_pattern = r"(?:\[(\d+(?:\s*,\s*\d+)*)\]|【(\d+(?:\s*,\s*\d+)*)】)"
+    citation_groups = [next(group for group in match if group) for match in re.findall(citation_pattern, answer)]
     cited = {number for group in citation_groups for number in re.findall(r"\d+", group)}
     valid = cited & allowed
 
+    # Models occasionally ignore the requested citation format. Give the
+    # reviewer one constrained repair pass using the same retrieved evidence.
+    if not valid and api_key and sources:
+        try:
+            repair_prompt = ChatPromptTemplate.from_messages([
+                ("system", "Repair the draft into a concise answer to the question using only the supplied evidence. Cite every factual claim with a valid source number in square brackets, for example [1]. Use only the listed source IDs. If evidence is insufficient, say so plainly and do not add unsupported claims."),
+                ("human", "Question: {question}\n\nAllowed sources and passages:\n{context}\n\nDraft to repair:\n{draft}"),
+            ])
+            context = _valid_utf8_text("\n\n".join(
+                f"[{source['id']}] {source['source']}, page {source['page']}\n{source['excerpt']}"
+                for source in sources
+            ))
+            repaired = ChatGroq(model=GROQ_MODEL, temperature=0, api_key=api_key).invoke(
+                repair_prompt.format_messages(
+                    question=_valid_utf8_text(state.get("question", "")),
+                    context=context,
+                    draft=_valid_utf8_text(answer),
+                )
+            )
+            answer = str(repaired.content).strip()
+            citation_groups = [next(group for group in match if group) for match in re.findall(citation_pattern, answer)]
+            cited = {number for group in citation_groups for number in re.findall(r"\d+", group)}
+            valid = cited & allowed
+        except Exception:
+            # The original response remains subject to the same strict checks.
+            pass
+
     def keep_allowed_citations(match: re.Match[str]) -> str:
-        numbers = re.findall(r"\d+", match.group(1))
+        numbers = re.findall(r"\d+", next(group for group in match.groups() if group))
         kept = [number for number in numbers if number in allowed]
         return f"[{', '.join(kept)}]" if kept else ""
 
-    answer = re.sub(r"\[(\d+(?:\s*,\s*\d+)*)\]", keep_allowed_citations, answer)
+    answer = re.sub(citation_pattern, keep_allowed_citations, answer)
     is_abstention = re.search(
         r"\b(?:not enough (?:relevant )?evidence|insufficient evidence|cannot find|can't find|not mentioned|not present|(?:does not|doesn't|do not|don't) (?:state|mention|provide|include|contain|find))\b",
         answer,
@@ -199,7 +229,7 @@ def build_graph(*, store, api_key: str | None = None):
     graph = StateGraph(CopilotState)
     graph.add_node("research", lambda state: _research(state, store=store))
     graph.add_node("analysis", lambda state: _analysis(state, api_key=api_key))
-    graph.add_node("review", _review)
+    graph.add_node("review", lambda state: _review(state, api_key=api_key))
     graph.set_entry_point("research")
     graph.add_edge("research", "analysis")
     graph.add_edge("analysis", "review")
