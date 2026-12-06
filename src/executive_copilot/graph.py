@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Callable
 from typing import Any, TypedDict
 
@@ -63,6 +64,45 @@ def _is_document_overview_question(question: str) -> bool:
 
 def _valid_utf8_text(value: str) -> str:
     return value.encode("utf-8", errors="replace").decode("utf-8")
+
+
+_CITATION_BRACKETS = str.maketrans({
+    "［": "[",
+    "］": "]",
+    "【": "[",
+    "】": "]",
+    "〔": "[",
+    "〕": "]",
+    "〖": "[",
+    "〗": "]",
+    "﹝": "[",
+    "﹞": "]",
+})
+_CITATION_GROUP_PATTERN = re.compile(r"\[([^\[\]]{1,48})\]")
+
+
+def _canonicalize_citations(
+    answer: str, allowed_ids: set[str]
+) -> tuple[str, set[str]]:
+    """Normalize localized citation digits and keep only retrieved source IDs."""
+    cited: set[str] = set()
+
+    def canonicalize_group(match: re.Match[str]) -> str:
+        body = "".join(
+            str(unicodedata.decimal(char)) if char.isdecimal() else char
+            for char in match.group(1)
+        )
+        body = body.replace("،", ",").replace("，", ",").replace("؛", ",").replace("；", ",")
+        if not re.fullmatch(r"\s*\d+(?:\s*[,;]\s*\d+)*\s*", body):
+            return match.group(0)
+
+        numbers = re.findall(r"\d+", body)
+        kept = list(dict.fromkeys(number for number in numbers if number in allowed_ids))
+        cited.update(kept)
+        return f"[{', '.join(kept)}]" if kept else ""
+
+    normalized = answer.translate(_CITATION_BRACKETS)
+    return _CITATION_GROUP_PATTERN.sub(canonicalize_group, normalized), cited
 
 
 def _contains_arabic(text: str) -> bool:
@@ -261,6 +301,7 @@ def _analysis(state: CopilotState, *, api_key: str | None = None) -> CopilotStat
             f"Lead with the confirmed facts, figures, and insights available in the sources. "
             f"When a detail is partially covered or absent from the passages, clearly state in {target_language} what the sources show and calmly note which specific information would require additional documents. "
             f"Attach exact square-bracket citations such as [1] or [2, 3] to every factual statement and table row, matching only the provided passage numbers. "
+            f"Always write citation IDs with ASCII digits 0-9, even in Arabic answers; do not translate or localize source IDs. "
             f"Keep the response concise, accurate, and executive-ready.",
         ),
         ("human", "Question: {question}\n\nRetrieved passages:\n{context}"),
@@ -306,15 +347,7 @@ def _review(state: CopilotState, *, api_key: str | None = None) -> CopilotState:
     answer = state.get("answer", "")
     sources = state.get("sources", [])
     allowed = {str(source["id"]) for source in sources}
-    citation_pattern = r"(?:\[(\d+(?:\s*,\s*\d+)*)\]|【(\d+(?:\s*,\s*\d+)*)】)"
-    citation_groups = [
-        next(group for group in match if group)
-        for match in re.findall(citation_pattern, answer)
-    ]
-    cited = {
-        number for group in citation_groups for number in re.findall(r"\d+", group)
-    }
-    valid = cited & allowed
+    answer, valid = _canonicalize_citations(answer, allowed)
 
     question = _valid_utf8_text(state.get("question", ""))
     target_language = _resolve_target_language(question)
@@ -333,6 +366,7 @@ def _review(state: CopilotState, *, api_key: str | None = None) -> CopilotState:
                     f"You are an executive editor. Rewrite the draft into a clear, constructive, and concise answer "
                     f"written exclusively in {target_language} using standard {target_language} script only. "
                     f"Base every statement strictly on the supplied passages and cite each factual claim with its exact source number in square brackets, such as [1] or [2, 3]. "
+                    f"Always write citation IDs with ASCII digits 0-9, even in Arabic answers; do not translate or localize source IDs. "
                     f"When the passages only cover part of the question, highlight the supported facts first and clearly note in {target_language} what additional detail is outside the current sources.",
                 ),
                 (
@@ -350,16 +384,7 @@ def _review(state: CopilotState, *, api_key: str | None = None) -> CopilotState:
                 )
             )
             answer = str(repaired.content).strip()
-            citation_groups = [
-                next(group for group in match if group)
-                for match in re.findall(citation_pattern, answer)
-            ]
-            cited = {
-                number
-                for group in citation_groups
-                for number in re.findall(r"\d+", group)
-            }
-            valid = cited & allowed
+            answer, valid = _canonicalize_citations(answer, allowed)
         except Exception:
             pass
 
@@ -372,14 +397,7 @@ def _review(state: CopilotState, *, api_key: str | None = None) -> CopilotState:
             api_key=api_key,
         )
 
-    def keep_allowed_citations(match: re.Match[str]) -> str:
-        numbers = re.findall(
-            r"\d+", next(group for group in match.groups() if group)
-        )
-        kept = [number for number in numbers if number in allowed]
-        return f"[{', '.join(kept)}]" if kept else ""
-
-    answer = re.sub(citation_pattern, keep_allowed_citations, answer)
+    answer, valid = _canonicalize_citations(answer, allowed)
     is_abstention = re.search(
         r"(?:\b(?:not enough (?:relevant )?evidence|insufficient evidence|cannot find|can't find|not mentioned|not present|(?:does not|doesn't|do not|don't) (?:state|mention|provide|include|contain|find))\b|لا توجد أدلة كافية|لا يوجد دليل كاف|غير مذكور|غير متوفر|لا يتوفر|لا تحتوي المصادر|غير وارد في المصادر)",
         answer,
@@ -396,7 +414,11 @@ def _review(state: CopilotState, *, api_key: str | None = None) -> CopilotState:
     if not answer or not valid:
         workflow[2]["status"] = "not verified"
         return {
-            "answer": "I couldn't verify the generated response against the retrieved source references. Review the passages below or ask a narrower question.",
+            "answer": (
+                "تعذّر التحقق من مراجع الإجابة. راجع المقاطع المصدرية أدناه أو اسأل سؤالاً أكثر تحديداً."
+                if _contains_arabic(question)
+                else "I couldn't verify the generated response against the retrieved source references. Review the passages below or ask a narrower question."
+            ),
             "status": "unverified",
             "workflow": workflow,
             "sources": sources,
