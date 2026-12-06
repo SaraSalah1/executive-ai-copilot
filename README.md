@@ -2,7 +2,7 @@
 
 **Built by the DEPI student project team · Repository maintained by [Sara Salah](https://github.com/SaraSalah1)**
 
-[Open the live demo](https://executive-ai-copilot-demo.streamlit.app/) · [View the source code](https://github.com/SaraSalah1/executive-ai-copilot)
+[Open the latest Streamlit version](https://executive-ai-copilot-demo.streamlit.app/) · [View the source code](https://github.com/SaraSalah1/executive-ai-copilot)
 
 Executive AI Copilot helps people explore PDF reports through a familiar chat interface. It retrieves relevant passages, drafts an answer, and shows the source pages so readers can check the evidence.
 
