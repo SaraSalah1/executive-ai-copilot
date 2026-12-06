@@ -1,6 +1,6 @@
 # Executive AI Copilot
 
-**Built by the DEPI student project team · Repository maintained by [Sara Salah](https://github.com/SaraSalah1)**
+**Built by the DEPI student project team ·**
 
 [Open the latest Streamlit version](https://executive-ai-copilot-demo.streamlit.app/) · [View the source code](https://github.com/SaraSalah1/executive-ai-copilot)
 
